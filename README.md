@@ -35,7 +35,7 @@ cp .env.example .env     # then put your key on the GEMINI_API_KEY= (or ANTHROPI
 ./demo.sh                # builds, starts, breaks the shop, lets Batman handle it, prints what it did
 ```
 
-`./demo.sh` waits about 30 s for the alert, and Batman usually finishes in 15–120 s. While it runs, open:
+Tested from a fresh clone on a machine with an empty Docker cache: **119 s from `./demo.sh` to a resolved incident**, including downloading and building every image. While it runs, open:
 
 | URL | What |
 |---|---|
@@ -46,6 +46,8 @@ cp .env.example .env     # then put your key on the GEMINI_API_KEY= (or ANTHROPI
 | http://localhost:8000 | The shop Batman protects |
 
 Then try other failures: `./demo.sh bad-deploy`, `./demo.sh payments-down`, `./demo.sh db-down` (full list below, or `docker compose run --rm chaos list`).
+
+Using colima instead of Docker Desktop? Clone inside your home folder: colima only shares `$HOME` with its VM by default.
 
 **No key, or on Windows without WSL?** Use the plain commands:
 

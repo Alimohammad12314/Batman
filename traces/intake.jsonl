@@ -95,3 +95,4 @@
 {"ts": 1795814031.949, "t": 48.13, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
 {"ts": 1795814074.135, "t": 41.82, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
 {"ts": 1795814095.231, "t": 62.92, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795814178.546, "t": 82.94, "seq": 1, "incident": "intake", "kind": "stopped", "cancelled": 0}
