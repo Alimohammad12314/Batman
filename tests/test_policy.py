@@ -16,7 +16,7 @@ class Facts:
     def rollback_target(self, s): return self.kw["target"]
     def current_migration(self, s): return self.kw["migration"]
     def config_differs(self, s): return self.kw["differs"]
-    def prior_fixes(self, s, a): return self.kw["fixes"]
+    def prior_fixes(self, s, a, action): return self.kw["fixes"].get(action, 0) if isinstance(self.kw["fixes"], dict) else self.kw["fixes"]
 
 
 def inc(**kw):
@@ -84,8 +84,9 @@ def test_change_lock_held_by_someone_else():
 def test_budget_and_flap_breaker_end_the_incident():
     d = check("restart", i=inc(actions_used=3))
     assert d.rule == "action_budget" and d.final
-    d = check("restart", fixes=2)
+    d = check("restart", fixes={"restart(shop)": 2})
     assert d.rule == "flap_breaker" and d.final
+    assert check("rollback", fixes={"restart(shop)": 2}).allowed  # a different fix is not flapping
 
 
 def test_resolve_requires_verification_after_last_action():

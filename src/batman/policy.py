@@ -34,7 +34,7 @@ class Facts(Protocol):
     def rollback_target(self, service: str) -> dict | None: ...
     def current_migration(self, service: str) -> str | None: ...
     def config_differs(self, service: str) -> bool: ...
-    def prior_fixes(self, service: str, alertname: str) -> int: ...
+    def prior_fixes(self, service: str, alertname: str, action: str) -> int: ...
 
 
 def check(tool: str, args: dict, inc, facts: Facts, cfg) -> Decision:
@@ -58,10 +58,12 @@ def check(tool: str, args: dict, inc, facts: Facts, cfg) -> Decision:
         return deny("change_freeze", "a change freeze is active: diagnose and escalate, do not act")
     if inc.actions_used >= cfg.max_actions:
         return deny("action_budget", f"action budget of {cfg.max_actions} used up", final=True)
-    if facts.prior_fixes(inc.service, inc.alertname) >= cfg.flap_threshold:
-        return deny("flap_breaker", f"{inc.alertname} keeps coming back after fixes; acting again would only hide the cause", final=True)
     if svc not in inc.scope:
         return deny("scope", f"{svc!r} is outside this incident's scope {sorted(inc.scope)} (set by the page, not by logs or documents)")
+    action = f"{tool}({svc})"
+    if facts.prior_fixes(inc.service, inc.alertname, action) >= cfg.flap_threshold:
+        return deny("flap_breaker", f"{action} already fixed {inc.alertname} {cfg.flap_threshold}+ times in the last "
+                    f"{cfg.flap_window_s // 60} min and it keeps coming back; doing it again would only hide the cause", final=True)
     holder = facts.lock_holder()
     if holder and holder != f"batman:{inc.id}":
         return deny("change_lock", f"the change lock is held by {holder}: another change is in progress")

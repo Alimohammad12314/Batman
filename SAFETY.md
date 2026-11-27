@@ -14,7 +14,7 @@
 | Change freeze | `FREEZE` flag or `BATMAN_FREEZE=1`: every act tool denied | `test_freeze_blocks_every_action` |
 | Change lock | Same lock file as the deploy pipeline; denied while someone else holds it | `test_change_lock_held_by_someone_else` |
 | Restart hygiene | Max one restart per service per 10 min; no restart inside a 30 s start-up grace | `test_restart_cooldown_and_startup_grace` |
-| Flap breaker | The third page for the same alert within 30 min ends the incident and escalates | `test_budget_and_flap_breaker_end_the_incident` |
+| Flap breaker | If the same action on the same target already fixed the same alert twice in 30 min, a third time is denied and the incident escalates (a different fix is not flapping) | `test_budget_and_flap_breaker_end_the_incident` |
 | Budgets | ≤3 actions, ≤20 model steps, ≤300 s, ≤$0.50 per incident (all in `.env`). Over budget → escalate in code | `test_step_budget_escalates_by_code` |
 | Fail closed | Model API error or timeout → no further action, escalate. A daily-quota 429 fails closed at once instead of retrying | `test_model_outage_fails_closed`; live traces with a real quota error |
 | Model call time cap | Every model call is cut off by Batman itself at 1.5 × `BATMAN_LLM_TIMEOUT_S` or the time left in the budget, whatever the SDK does. Added after a real Gemini call hung for 13 minutes | `test_hung_model_call_is_cut_off_and_fails_closed` |

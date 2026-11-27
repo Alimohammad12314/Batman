@@ -101,8 +101,8 @@ class LiveFacts:
     def config_differs(self, s):
         return bool(self.infra.config_diff(s))
 
-    def prior_fixes(self, s, alertname):
-        return self.batman.prior_fixes(s, alertname)
+    def prior_fixes(self, s, alertname, action):
+        return self.batman.prior_fixes(s, alertname, action)
 
 
 class Responder:
@@ -247,10 +247,11 @@ class Batman:
         self.last_restart: dict[str, float] = {}
         self.stopped = False
 
-    def prior_fixes(self, service: str, alertname: str) -> int:
+    def prior_fixes(self, service: str, alertname: str, action: str) -> int:
+        """How often this exact action already 'fixed' this alert recently. Different fixes are not flapping."""
         since = time.time() - self.cfg.flap_window_s
-        return sum(1 for i in self.history if i.service == service and i.alertname == alertname
-                   and i.status == "resolved" and (i.closed or 0) > since)
+        return sum(1 for i in self.history if i.service == service and i.alertname == alertname and i.status == "resolved"
+                   and (i.closed or 0) > since and any(t.startswith(action) for t in i.tried))
 
     async def notify(self, trace: Trace, key: str, subject: str, body: str) -> None:
         try:
