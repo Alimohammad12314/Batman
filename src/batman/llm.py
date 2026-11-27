@@ -150,7 +150,8 @@ class GeminiChat:
                 raise
             except Exception as e:
                 status = _status(e)
-                if status in RETRYABLE_STATUS and attempt < len(delays):
+                daily = "per day" in str(e).lower()  # a daily quota won't recover in seconds: fail closed now
+                if status in RETRYABLE_STATUS and not daily and attempt < len(delays):
                     await asyncio.sleep(delays[attempt])  # free-tier rate limits: wait, don't page a human for it
                     continue
                 raise LLMUnavailable(f"model API failed ({status or type(e).__name__}): {str(e)[:200]}") from e

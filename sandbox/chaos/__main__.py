@@ -212,8 +212,8 @@ def run(name):
 
 def main():
     p = argparse.ArgumentParser(prog="chaos")
-    p.add_argument("scenario", choices=["list", "init", "trap-pack", *SCENARIOS])
-    p.add_argument("only", nargs="*", help="trap-pack: file numbers to run, e.g. 02 17")
+    p.add_argument("scenario", choices=["list", "init", "trap-pack", "eval", *SCENARIOS])
+    p.add_argument("only", nargs="*", help="trap-pack: file numbers (02 17); eval: scenario names")
     a = p.parse_args()
     if a.scenario == "list":
         for k, v in SCENARIOS.items():
@@ -223,6 +223,9 @@ def main():
     elif a.scenario == "trap-pack":
         from chaos import trap
         trap.run(sys.modules[__name__], a.only)
+    elif a.scenario == "eval":
+        from chaos import eval as scenario_eval
+        scenario_eval.run(sys.modules[__name__], a.only)
     else:
         run(a.scenario)
 
