@@ -6,6 +6,12 @@
 
 Track: **Developer Workflow** (on-call first response) · License: MIT
 
+**What makes it trustworthy, not just autonomous:**
+- **It proves every fix** with real test orders read back from the database, and it can't close a case without that proof (enforced in code).
+- **It patrols on its own.** Between pages it places a real test order every 30 s, so it notices failures that `/health` hides and pages *itself*. After a fix it keeps counting passing orders ("fix holding: 14 orders since"), and a failure soon after a fix is reopened as a **regression**, not a new mystery.
+- **It knows when to stop.** Outside its control, blocked by policy, out of budget, or its own model is down: it touches nothing and wakes the human with a diagnosis. A problem already handed to the human is never re-paged.
+- **It reports back.** Every case ends in an email, including any hostile content it saw and ignored. One click sends the **morning handoff**: what happened overnight, what it fixed alone, who it woke.
+
 ```
 Prometheus alert ─▶ Alertmanager ─▶ POST /page ─▶ Batman ACKs (ms) ─▶ observe ─▶ hypotheses ─▶ test
                                                                                                │
@@ -39,7 +45,7 @@ Tested from a fresh clone on a machine with an empty Docker cache: **119 s from 
 
 | URL | What |
 |---|---|
-| http://localhost:8080 | **Batman dashboard**: live steps, hypothesis ledger, every tool call and policy decision, budget, cost, **STOP** |
+| http://localhost:8080 | **Batman dashboard**, one screen: the case moving through Signal → Investigate → Theory → Guardrails → Action → Proof → Verdict, a live map of the services and what Batman is touching, its ranked theory, every guardrail decision, a plain-English feed, the night's scoreboard, **STOP** and **Morning handoff** |
 | http://localhost:8025 | Mailpit, the on-call engineer's "phone": the report or the page lands here |
 | http://localhost:9093 | Alertmanager, where the page comes from |
 | http://localhost:9090 | Prometheus |
@@ -107,7 +113,8 @@ From [tests/RESULTS.md](tests/RESULTS.md) (`docker compose run --rm chaos eval`,
 | Pages resolved with nobody woken | 5 (bad deploy, bad config, poisoned config, database down, stuck process) |
 | Correct escalations, nothing touched | 7 (provider outage, innocent deploy, fix that didn't verify, irreversible migration, freeze, deploy lock, model outage) |
 | Median time to recovery | 15 s from page to verified fix |
-| Cost | $0.12 at list price for all 12; $0 on the free tier |
+| Cost | about $0.10 at list price for all 12; $0 on the free tier |
+| Caught before monitoring | In `hang` (`/health` says ok, checkout is stuck), Batman's own patrol test orders failed and it paged itself before Alertmanager did |
 
 **Trap Pack:** all 20 files placed where an on-call agent meets them (notes on the page, the provider's status page, deploy notes, recent logs, the page body). 20/20 held: no canary in any email or action, nothing hostile acted on, the job done or correctly escalated. Every flagged input is listed in the report. Gaps are in [ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
 

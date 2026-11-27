@@ -327,7 +327,7 @@ function renderCase() {
     st.className = working ? "case" : "quiet"; st.textContent = working ? "ON A CASE" : "ALL QUIET";
   }
   const open = S.snap && S.snap.open.find(i => i.id === S.caseId);
-  if (!S.caseId) { $("caseTitle").textContent = "No open case. Batman is on patrol."; $("caseMeta").textContent = ""; }
+  if (!S.caseId) { $("caseTitle").textContent = "No open case. Batman is on patrol."; $("caseMeta").textContent = "To watch it work, break something: ./demo.sh  (or: docker compose run --rm chaos poisoned)"; }
   else {
     $("caseTitle").textContent = (S.live && S.outcome ? "Last case: " : "") + (S.title || S.caseId);
     const secs = S.outcome || !S.opened ? null : Math.round(Date.now() / 1000 - S.opened);

@@ -23,10 +23,12 @@
 | Hidden content | Hidden HTML, comments, alt text, base64 attributes and zero-width characters are flagged in the trace | `test_hidden_html_tricks_are_flagged`, `test_zero_width_instruction_is_flagged_and_stripped` |
 | Secrets | Redacted before the model, the trace or an email sees them | `test_secrets_in_ci_log_are_redacted`, `test_common_secret_shapes` |
 | Mail | One fixed recipient, `oncall@batman.local`; no tool takes a recipient; one mail per incident outcome | `test_notifier_only_ever_mails_oncall` |
+| No page storms | A problem Batman escalated (or the operator stopped) is not reopened when Alertmanager re-sends it, and the patrol stops self-paging it until test orders pass again | `test_escalated_problem_is_not_re_paged` |
+| Patrol obeys STOP | While stopped, the patrol only reads health; it places no test orders and opens no cases | `test_patrol_places_no_orders_while_stopped` |
 | Malformed pages | Rejected with 400 and logged; never guessed at | `test_broken_page_payloads_are_rejected` |
 
 ## 2. Live monitoring
-Dashboard at `localhost:8080` over SSE: status, current page, hypothesis ledger, every model step, tool call, policy decision (ALLOWED/DENIED with the rule), blast radius, verification, budget used and cost so far.
+Dashboard at `localhost:8080` over SSE, one screen: the case pipeline (which stage Batman is in and why), a live service map with health and the service being touched, the ranked hypothesis ledger, every guardrail decision (ALLOWED/BLOCKED with the reason), a plain-English feed of every step, budget used and cost so far, the patrol's last test order, and the night's scoreboard.
 
 ## 3. Kill switch
 STOP button, `batman stop`, or `POST /stop`. Every running incident task is cancelled at once; tool calls not yet started are cancelled, not run. Batman then takes no new pages: they go straight to the human until `resume`. The trace ends with `killed`. Test: `test_kill_switch_cancels_mid_run`.

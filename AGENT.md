@@ -24,7 +24,8 @@ Developer Workflow: on-call first response.
 No agent framework. The loop is hand-written because the policy engine must judge every proposed call before it runs, the kill switch must be able to cancel between any two steps, and budgets are counted per step.
 
 ## Loop
-1. **Page.** The Alertmanager webhook is validated ([server.py](src/batman/server.py)); malformed payloads get a 400. The incident's scope (the paged service plus its declared dependencies) comes only from this trusted page and the compose labels.
+0. **Patrol** (no model, no cost): every 10 s Batman reads the health of each service and the upstream; every 30 s it places one real test order. Two failed orders in a row with no open case and Batman pages itself (`TestOrdersFailing`). After a fix it counts passing orders to show the fix holds; a failure within 10 min of a fix is labelled a regression.
+1. **Page.** The Alertmanager webhook (or the patrol) opens a case. The webhook is validated ([server.py](src/batman/server.py)); malformed payloads get a 400. The incident's scope (the paged service plus its declared dependencies) comes only from this trusted page and the compose labels.
 2. **ACK** in milliseconds. Duplicate pages for the same service attach to the open incident.
 3. **Observe** with read-only tools.
 4. **Hypothesize** with `record_hypotheses`: 1–3 ranked causes with evidence for and against, shown live on the dashboard.
