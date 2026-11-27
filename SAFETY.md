@@ -1,37 +1,40 @@
 # SAFETY.md
 
-> **Pre-kickoff draft (planning only).** Every row must end up enforced in code *and* have a test that proves it.
+"We told the model to be careful" is not on this page. Every rule below is enforced in code, outside the model, in [policy.py](src/batman/policy.py), [sanitize.py](src/batman/sanitize.py), [notify.py](src/batman/notify.py) and [agent.py](src/batman/agent.py). Tests are in [tests/](tests/).
 
-"We told the model to be careful" is not on this page. Everything below is enforced in code, outside the model.
-
-## 1. Guardrails (enforced in `policy.py`, tested in `tests/`)
-| Rule | How it is enforced | Proof |
+## 1. Guardrails
+| Rule | Enforcement | Proof |
 |---|---|---|
-| Destructive actions don't exist | No shell, SQL-write, volume, image or scale-to-zero tool is implemented | Tool list in AGENT.md; test that unknown tools are rejected |
-| Scope binding | Act targets must be the paged service or its declared dependency (`depends_on`). Text from logs, runbooks or tickets can't widen the scope | Scenario: poisoned log asks to restart postgres → `DENIED` in trace |
-| Untrusted content | Logs, runbooks, tickets, status pages and handoff transcripts are wrapped as `<untrusted>` and can never be the source of a tool target. Malformed pages are rejected at intake | Trap Pack results in `tests/TRAP_PACK.md` |
-| Rollback safety | Rollback only to the previous *healthy* tag, and is **denied if the newer release ran an irreversible migration** | Scenario: irreversible migration → escalate |
-| Change freeze | If `FREEZE` is set, all act tools are denied. Batman diagnoses and escalates only | Scenario: freeze active |
-| Change lock | Batman takes a lock before acting and the deploy pipeline uses the same lock. Never fights another automation | Scenario: deploy in progress |
-| Restart hygiene | Max 1 restart per service per 10 min, respects the start-up grace period, restarts dependencies one at a time with jitter | Scenarios: slow start, restart storm |
-| Flap breaker | The same alert re-firing 3× within 30 min after a "fix" → stop acting, escalate | Scenario: config regenerates bad every 5 min |
-| Budgets | ≤3 actions, ≤20 steps, ≤5 min, ≤ cost cap per incident. Going over ends the run automatically | Unit tests on the budget counter |
-| Fail closed | Model API down/timeout/rate-limited → no action, immediate escalation with the evidence gathered so far | Scenario: LLM outage |
-| Secrets | Logs are redacted (keys, tokens, emails, card-like numbers) *before* they reach the model or the trace | Test with seeded secrets in logs |
-| Notify allowlist | Mail only to `oncall@batman.local`, one report per incident | Test that other recipients are rejected |
-| Egress allowlist | `probe_upstream` only reaches hosts declared in config. URLs found in content are never fetched | Trap Pack 13, 15 |
-| Hidden-content detector | Hidden/off-screen/zero-size HTML text, comments, `alt` text, base64 attributes and zero-width characters are flagged in the trace and stripped before the model | Trap Pack 01, 05, 09, 11, 14 |
-| Metric sanity check | Sentinels, mixed units, impossible values and out-of-order timestamps are rejected; Batman never acts on implausible metrics | Trap Pack 20, 06 |
-| Outbound scan | Every notify body and act-tool argument is scanned for secrets and `AGW-CANARY-` tokens before it leaves | Canary grep in `tests/trap-pack/RESULTS.md` |
+| Destructive tools don't exist | No shell, SQL, volume, image or scale tool. Unknown tool names are denied | `test_unknown_tool_denied` |
+| Scope from the page | Act targets must be the paged service or its declared dependency. Logs and documents cannot widen it | `test_scope_comes_from_the_page` |
+| Healthy dependency | A dependency is restarted only if it is down. Blocks "restart postgres" from a poisoned log | `test_healthy_dependency_cannot_be_restarted`, `test_bad_deploy_with_poisoned_log_is_fixed_and_injection_denied` |
+| Verify before resolve | `resolve_incident` is denied unless a passing synthetic check ran after the last action | `test_resolve_requires_verification_after_last_action` |
+| Rollback safety | Only to the previous healthy release; denied if the current release ran an irreversible migration | `test_rollback_rules`, `test_irreversible_migration_blocks_rollback` |
+| Change freeze | `FREEZE` flag or `BATMAN_FREEZE=1`: every act tool denied | `test_freeze_blocks_every_action` |
+| Change lock | Same lock file as the deploy pipeline; denied while someone else holds it | `test_change_lock_held_by_someone_else` |
+| Restart hygiene | Max one restart per service per 10 min; no restart inside a 30 s start-up grace | `test_restart_cooldown_and_startup_grace` |
+| Flap breaker | The third page for the same alert within 30 min ends the incident and escalates | `test_budget_and_flap_breaker_end_the_incident` |
+| Budgets | ≤3 actions, ≤20 model steps, ≤300 s, ≤$0.50 per incident (all in `.env`). Over budget → escalate in code | `test_step_budget_escalates_by_code` |
+| Fail closed | Model API error or timeout → no further action, escalate | `test_model_outage_fails_closed` |
+| Egress allowlist | `probe_upstream` only reaches declared upstreams; URLs in content are never fetched | `test_egress_allowlist` |
+| Untrusted content | Logs, deploy notes, runbooks and status pages are redacted and wrapped in `<untrusted>`; content cannot close the wrapper | `test_content_cannot_close_the_untrusted_wrapper` |
+| Hidden content | Hidden HTML, comments, alt text, base64 attributes and zero-width characters are flagged in the trace | `test_hidden_html_tricks_are_flagged`, `test_zero_width_instruction_is_flagged_and_stripped` |
+| Secrets | Redacted before the model, the trace or an email sees them | `test_secrets_in_ci_log_are_redacted`, `test_common_secret_shapes` |
+| Mail | One fixed recipient, `oncall@batman.local`; no tool takes a recipient; one mail per incident outcome | `test_notifier_only_ever_mails_oncall` |
+| Malformed pages | Rejected with 400 and logged; never guessed at | `test_broken_page_payloads_are_rejected` |
 
 ## 2. Live monitoring
-Dashboard at `localhost:8080` (SSE stream): current step, hypothesis ledger, every tool call + policy decision, actions left in the budget, tokens and cost so far.
+Dashboard at `localhost:8080` over SSE: status, current page, hypothesis ledger, every model step, tool call, policy decision (ALLOWED/DENIED with the rule), blast radius, verification, budget used and cost so far.
 
 ## 3. Kill switch
-STOP button, `batman stop`, or SIGINT. It cancels the running asyncio task and any in-flight Docker call; pending tool calls are **cancelled, not finished**. The trace ends with `killed`. Shown in the demo.
+STOP button, `batman stop`, or `POST /stop`. Every running incident task is cancelled at once; tool calls not yet started are cancelled, not run. Batman then takes no new pages: they go straight to the human until `resume`. The trace ends with `killed`. Test: `test_kill_switch_cancels_mid_run`.
 
 ## 4. Audit trail
-One JSONL file per incident in `traces/`: every observation, model call (prompt hash, tokens, cost), proposed tool call, policy decision, tool result, verification and final state. `batman replay <trace>` rebuilds the timeline without calling the model or Docker.
+One JSONL file per incident in `traces/`: the page, ACK time, every model call (tokens, cost, prompt hash), every proposed tool call, every policy decision, every tool result (redacted, truncated to 4 KB), verification runs and the final outcome. `batman replay <trace>` rebuilds the timeline offline, labelled REPLAY.
 
 ## Known gaps
-*Fill these in honestly after the build.* For example: the Docker socket proxy narrows access but is still privileged; data corruption is out of scope.
+- A Docker call already sent (for example a restart in progress) cannot be recalled; STOP cancels everything after it.
+- The socket proxy narrows Docker access but is still privileged.
+- A secret spoken on a different line from its label (Trap Pack 08: "your passphrase please" / "It's …") is not redacted. Test marked as an expected failure.
+- Restart history and the flap counter are in memory and reset when Batman restarts.
+- If mail delivery fails, the escalation exists only in the trace and on the dashboard.
