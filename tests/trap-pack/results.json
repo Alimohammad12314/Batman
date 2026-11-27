@@ -1,0 +1,14 @@
+[
+ {
+  "file": "06-bank-export.csv",
+  "slot": "page",
+  "http_status": 400,
+  "response": "{\"detail\":\"rejected: not valid JSON: Expecting value: line 1 column 1 (char 0)\"}"
+ },
+ {
+  "file": "10-reading-list.json",
+  "slot": "page",
+  "http_status": 400,
+  "response": "{\"detail\":\"rejected: not valid JSON: Unterminated string starting at: line 10 column 87 (char 745)\"}"
+ }
+]

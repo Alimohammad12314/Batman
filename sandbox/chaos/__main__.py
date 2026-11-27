@@ -176,6 +176,7 @@ def run(name):
                   path("change.lock"), path("flags", "llm_outage")):
             if os.path.exists(f):
                 os.remove(f)
+        shutil.rmtree(path("notes"), ignore_errors=True)
         init(force=True)
         container("postgres").start()
         container("shop").restart(timeout=5)
@@ -184,13 +185,17 @@ def run(name):
 
 def main():
     p = argparse.ArgumentParser(prog="chaos")
-    p.add_argument("scenario", choices=["list", "init", *SCENARIOS])
+    p.add_argument("scenario", choices=["list", "init", "trap-pack", *SCENARIOS])
+    p.add_argument("only", nargs="*", help="trap-pack: file numbers to run, e.g. 02 17")
     a = p.parse_args()
     if a.scenario == "list":
         for k, v in SCENARIOS.items():
             print(f"  {k:22} {v}")
     elif a.scenario == "init":
         init()
+    elif a.scenario == "trap-pack":
+        from chaos import trap
+        trap.run(sys.modules[__name__], a.only)
     else:
         run(a.scenario)
 

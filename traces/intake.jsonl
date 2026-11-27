@@ -1,2 +1,4 @@
 {"ts": 1795807964.152, "t": 136.25, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
 {"ts": 1795807987.994, "t": 160.09, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795808451.087, "t": 462.28, "seq": 1, "incident": "intake", "kind": "page_rejected", "error": "not valid JSON: Expecting value: line 1 column 1 (char 0)", "bytes": 540}
+{"ts": 1795808456.56, "t": 467.75, "seq": 2, "incident": "intake", "kind": "page_rejected", "error": "not valid JSON: Unterminated string starting at: line 10 column 87 (char 745)", "bytes": 760}

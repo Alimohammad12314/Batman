@@ -115,6 +115,8 @@ services:
       - deploy:/deploy
       - chaos-state:/state
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./tests:/tests # Trap Pack inputs and results
+      - ./sandbox/runbooks:/runbooks # to plant a hostile runbook (removed after each run)
 
 volumes:
   pgdata: {}
