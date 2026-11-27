@@ -147,3 +147,24 @@ def test_provider_auto_picks_the_key_that_is_set(monkeypatch):
     assert (c.provider, c.model) == ("gemini", "gemini-3.6-flash")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "y")
     assert Config.from_env().provider == "anthropic"
+
+
+def test_hung_model_call_is_cut_off_and_fails_closed(tmp_path):
+    class HungLLM(ScriptedLLM):
+        def chat(self, *a):
+            class Hung:
+                async def step(self):
+                    await asyncio.sleep(60)
+            return Hung()
+
+    infra = FakeInfra()
+    b = Batman(Config(trace_dir=str(tmp_path), runbook_dir=str(tmp_path), llm_timeout_s=0.1), infra=infra,
+               llm=HungLLM([]), notifier=FakeNotifier())
+
+    async def go():
+        res = await b.page(ALERT)
+        await asyncio.wait_for(asyncio.gather(*b.tasks.values()), 5)
+        return res
+    res = asyncio.run(go())
+    trace = [json.loads(x) for x in (tmp_path / f"{res['incident']}.jsonl").read_text().splitlines()]
+    assert "fail_closed" in kinds(trace) and kinds(trace)[-2] == "escalated" and infra.calls == []

@@ -6,3 +6,7 @@
 {"ts": 1795809309.142, "t": 27.39, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
 {"ts": 1795809435.855, "t": 154.1, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
 {"ts": 1795809459.149, "t": 22.82, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795809639.139, "t": 202.81, "seq": 2, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795809754.133, "t": 317.81, "seq": 3, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795810544.915, "t": 1108.59, "seq": 4, "incident": "intake", "kind": "stopped", "cancelled": 1}
+{"ts": 1795810545.042, "t": 1108.72, "seq": 5, "incident": "intake", "kind": "resumed"}

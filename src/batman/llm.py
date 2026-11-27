@@ -72,9 +72,11 @@ class LLM:
         from google import genai
         from google.genai import types
         if self.outage():
-            return genai.Client(http_options=types.HttpOptions(base_url=UNROUTABLE, timeout=3000)).aio
-        if self._client is None:
-            self._client = genai.Client(http_options=types.HttpOptions(timeout=int(self.cfg.llm_timeout_s * 1000))).aio
+            return genai.Client(http_options=types.HttpOptions(base_url=UNROUTABLE, timeout=3000,
+                                                               retry_options=types.HttpRetryOptions(attempts=1))).aio
+        if self._client is None:  # SDK retries off: Batman does its own bounded 429 backoff
+            self._client = genai.Client(http_options=types.HttpOptions(
+                timeout=int(self.cfg.llm_timeout_s * 1000), retry_options=types.HttpRetryOptions(attempts=1))).aio
         return self._client
 
     def chat(self, system: str, tools: list[dict], briefing: str):

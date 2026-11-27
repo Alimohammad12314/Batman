@@ -53,6 +53,7 @@ services:
     <<: *sandbox
     command: ["python", "traffic.py"]
     depends_on: [shop]
+    labels: {batman.service: traffic} # chaos can pause it; Batman cannot see it (not batman.managed)
     restart: unless-stopped
 
   prometheus:

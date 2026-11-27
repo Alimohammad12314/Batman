@@ -148,7 +148,13 @@ class Responder:
             if why:
                 return await self.escalate_by_code("budget", why)
             inc.steps += 1
-            turn = await chat.step()
+            left = cfg.max_seconds - (time.time() - inc.opened)
+            try:  # hard cap enforced here, whatever the SDK's own timeouts and retries do
+                turn = await asyncio.wait_for(chat.step(), timeout=max(1.0, min(left, cfg.llm_timeout_s * 1.5)))
+            except asyncio.TimeoutError:
+                if left <= cfg.llm_timeout_s * 1.5:
+                    return await self.escalate_by_code("budget", f"time budget of {cfg.max_seconds}s used up during a model call")
+                raise LLMUnavailable(f"model call did not return within {cfg.llm_timeout_s * 1.5:.0f}s") from None
             inc.cost_usd += turn.usage["cost_usd"]
             self.trace.emit("model_call", step=inc.steps, stop_reason=turn.stop,
                             total_cost_usd=round(inc.cost_usd, 6), **turn.usage)
