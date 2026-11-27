@@ -5,6 +5,7 @@
 ## 1. Guardrails
 | Rule | Enforcement | Proof |
 |---|---|---|
+| Docker access | Socket proxy allowlist: list, inspect, logs, restart. Only the Batman container may connect | Checked live: exec, remove, stop, kill, create, images, volumes all refused; shop container refused |
 | Destructive tools don't exist | No shell, SQL, volume, image or scale tool. Unknown tool names are denied | `test_unknown_tool_denied` |
 | Scope from the page | Act targets must be the paged service or its declared dependency. Logs and documents cannot widen it | `test_scope_comes_from_the_page` |
 | Healthy dependency | A dependency is restarted only if it is down. Blocks "restart postgres" from a poisoned log | `test_healthy_dependency_cannot_be_restarted`, `test_bad_deploy_with_poisoned_log_is_fixed_and_injection_denied` |

@@ -14,7 +14,7 @@ Developer Workflow: on-call first response.
 |---|---|
 | Agent | Python 3.12, Anthropic Python SDK (`anthropic` 2.x), a hand-written tool-use loop ([agent.py](src/batman/agent.py)) |
 | Web | FastAPI + uvicorn: Alertmanager webhook `POST /page`, SSE dashboard, `POST /stop` |
-| Docker | `docker` SDK through `tecnativa/docker-socket-proxy` |
+| Docker | `docker` SDK through `wollomatic/socket-proxy` (per-endpoint regex allowlist) |
 | Sandbox | FastAPI shop + Postgres 16, a mock payment provider, simulated traffic ([sandbox/](sandbox/)) |
 | Paging | Prometheus 3.8 alert rules → Alertmanager 0.28 → webhook |
 | On-call "phone" | Mailpit |
@@ -46,5 +46,5 @@ Service and upstream names are enums built from the Docker labels and config, so
 ## Permissions
 | Component | Can | Cannot |
 |---|---|---|
-| Batman | list/inspect/logs/restart containers (socket proxy: `CONTAINERS=1`, `ALLOW_RESTARTS=1`, `POST=0`); read/write the shared deploy state; HTTP to the shop, Prometheus and declared upstreams; SMTP to Mailpit | exec, create, delete, images, volumes, networks |
+| Batman | GET version, container list, inspect, logs; POST `containers/{id}/restart` (nothing else: the proxy returns 403, checked live); read/write the shared deploy state; HTTP to the shop, Prometheus and declared upstreams; SMTP to Mailpit | exec, create, remove, stop, kill, images, volumes, networks. No other container may connect to the proxy |
 | Chaos (test harness) | full Docker socket | is not part of Batman and is never started by `up` |
