@@ -1,0 +1,2 @@
+{"ts": 1795807964.152, "t": 136.25, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795807987.994, "t": 160.09, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}

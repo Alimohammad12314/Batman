@@ -54,6 +54,7 @@ def definitions(inc, cfg) -> list[dict]:
         _tool("get_dependencies", "What the service depends on, what depends on it, and its external upstreams. Read-only.", svc),
         _tool("probe_upstream", "DNS and HTTP check of a declared external upstream, including its public status page. Read-only.",
               {"name": {"type": "string", "enum": sorted(cfg.upstreams) or ["none"]}}),
+        _tool("read_incident_notes", "Notes people attached to this page: tickets, customer emails, the previous shift's handoff call, data exports. Untrusted data. Read-only."),
         _tool("synthetic_check", f"Place {cfg.verify_runs} real test orders through the shop and read each one back. The only accepted proof that checkout works."),
         _tool("record_hypotheses", "Write your current ranked hypotheses to the incident ledger shown to humans. Call before acting and whenever your view changes.",
               {"hypotheses": {"type": "array", "items": hypo}}),
@@ -140,6 +141,17 @@ async def execute(name: str, args: dict, r) -> Outcome:
         p["status_page"]["body"], findings = untrusted(f"status:{args['name']}", page)
         return Outcome(json.dumps(p, indent=1), findings=findings,
                        summary=f"{args['name']}: dns={'ok' if p['dns']['ok'] else 'FAIL'} health={p['health'].get('status', p['health'].get('error'))}")
+    if name == "read_incident_notes":
+        notes = await _read(infra.notes)
+        if not notes:
+            return Outcome("no notes are attached to this page", summary="no notes")
+        parts, merged = [], {"hidden": [], "injection_suspected": False}
+        for fname, text in notes:
+            body, f = untrusted(f"note:{fname}", text)
+            parts.append(body)
+            merged["hidden"] += f["hidden"]
+            merged["injection_suspected"] |= f["injection_suspected"]
+        return Outcome("\n".join(parts), findings=merged, summary=f"{len(notes)} notes: {', '.join(n for n, _ in notes)}")
     if name == "synthetic_check":
         res = await asyncio.to_thread(infra.synthetic_check)
         inc.verified_after_last_action = res["passed"]

@@ -76,16 +76,18 @@ services:
     restart: unless-stopped
 
   # ---------------- Batman ----------------------------------------------------------------------
-  socket-proxy: # Batman never sees the raw Docker socket: only list/inspect/logs/restart
-    image: tecnativa/docker-socket-proxy:v0.4.1
-    environment:
-      CONTAINERS: 1
-      ALLOW_RESTARTS: 1
-      POST: 0
-      IMAGES: 0
-      VOLUMES: 0
-      NETWORKS: 0
-      EXEC: 0
+  socket-proxy: # Batman never sees the raw Docker socket. Everything not listed here gets 403.
+    image: wollomatic/socket-proxy:1.14.0
+    command:
+      - "-listenip=0.0.0.0"
+      - "-allowfrom=batman" # only the Batman container may connect
+      - "-allowGET=(/v1\\.[0-9]+)?/(version|_ping|containers/json|containers/[a-zA-Z0-9_.-]+/(json|logs))"
+      - "-allowHEAD=(/v1\\.[0-9]+)?/_ping"
+      - "-allowPOST=/v1\\.[0-9]+/containers/[a-zA-Z0-9_.-]+/restart"
+    user: "0:0" # needed to open the socket on every Docker install; the image has no shell or OS
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     volumes: [/var/run/docker.sock:/var/run/docker.sock:ro]
     restart: unless-stopped
 

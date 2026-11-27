@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 READ = {"get_health", "get_logs", "get_stats", "list_deploys", "diff_config", "get_dependencies",
-        "read_runbook", "probe_upstream", "synthetic_check", "record_hypotheses"}
+        "read_runbook", "probe_upstream", "synthetic_check", "record_hypotheses",
+        "read_incident_notes"}
 ACT = {"restart", "revert_config", "rollback"}
 REPORT = {"resolve_incident", "escalate_to_human"}
 

@@ -178,6 +178,17 @@ class Infra:
     def revert_config(self) -> None:
         self._write(self.path("config", "current.env"), open(self.path("config", "last_good.env")).read())
 
+    def notes(self) -> list[tuple[str, str]]:
+        """Notes humans attached to the current page: tickets, customer emails, handoff calls, exports."""
+        d = self.path("notes")
+        if not os.path.isdir(d):
+            return []
+        out = []
+        for name in sorted(os.listdir(d)):
+            with open(os.path.join(d, name), errors="replace") as f:
+                out.append((name, f.read(20000)))
+        return out
+
     def frozen(self) -> bool:
         return self.cfg.freeze or os.path.exists(self.path("FREEZE"))
 

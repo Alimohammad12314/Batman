@@ -75,6 +75,9 @@ class FakeInfra:
         ok = self.verify and self.running["shop"] and self.running["postgres"]
         return {"passed": ok, "runs": [{"run": i, "ok": ok} for i in range(3)]}
 
+    def notes(self):
+        return []
+
     def prom_query(self, q):
         return []
 

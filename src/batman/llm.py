@@ -24,17 +24,22 @@ def cost_usd(model: str, usage) -> float:
 class LLM:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.client = anthropic.AsyncAnthropic(timeout=cfg.llm_timeout_s, max_retries=2)
+        self.client = None  # created on first use, so Batman starts (and fails closed) without a key
 
     def _client(self):
+        if self.client is None:
+            if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")):
+                raise LLMUnavailable("no ANTHROPIC_API_KEY configured")
+            self.client = anthropic.AsyncAnthropic(timeout=self.cfg.llm_timeout_s, max_retries=2)
         if os.path.exists(os.path.join(self.cfg.deploy_dir, "flags", "llm_outage")):
             # Chaos scenario: an unroutable address, so the real network-failure path runs.
             return self.client.with_options(base_url="http://10.255.255.1", timeout=3.0, max_retries=0)
         return self.client
 
     async def step(self, system: str, tools: list, messages: list):
+        client = self._client()
         try:
-            resp = await self._client().messages.create(
+            resp = await client.messages.create(
                 model=self.cfg.model, max_tokens=8000, system=system, tools=tools, messages=messages,
                 cache_control={"type": "ephemeral"},
             )
