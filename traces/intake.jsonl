@@ -44,3 +44,44 @@
 {"ts": 1795812560.859, "t": 868.14, "seq": 12, "incident": "intake", "kind": "page_rejected", "error": "not valid JSON: Unterminated string starting at: line 10 column 87 (char 745)", "bytes": 760}
 {"ts": 1795812584.132, "t": 891.41, "seq": 13, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
 {"ts": 1795812595.468, "t": 902.75, "seq": 14, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812604.568, "t": 8.61, "seq": 1, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812644.137, "t": 39.26, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812662.759, "t": 57.88, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812704.139, "t": 41.05, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812721.103, "t": 58.01, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812764.14, "t": 42.64, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812784.366, "t": 62.87, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812824.14, "t": 39.44, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812842.597, "t": 57.9, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812874.131, "t": 31.2, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795812885.494, "t": 42.56, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812910.838, "t": 25.0, "seq": 1, "incident": "intake", "kind": "page_rejected", "error": "not valid JSON: Expecting value: line 1 column 1 (char 0)", "bytes": 540}
+{"ts": 1795812911.307, "t": 25.47, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812934.129, "t": 22.52, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812954.461, "t": 42.85, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795812994.13, "t": 39.33, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795813017.766, "t": 62.97, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813049.131, "t": 31.02, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795813060.603, "t": 42.49, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813085.943, "t": 25.02, "seq": 1, "incident": "intake", "kind": "page_rejected", "error": "not valid JSON: Unterminated string starting at: line 10 column 87 (char 745)", "bytes": 760}
+{"ts": 1795813086.402, "t": 25.48, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813109.129, "t": 22.44, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795813129.629, "t": 42.94, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813169.131, "t": 39.16, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795813187.916, "t": 57.94, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813219.132, "t": 30.85, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795813230.837, "t": 42.56, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813369.134, "t": 137.95, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795813379.062, "t": 147.88, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813519.14, "t": 139.73, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795813532.339, "t": 152.93, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813579.13, "t": 46.44, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795813600.851, "t": 68.16, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813634.132, "t": 32.94, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795813693.229, "t": 92.04, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813719.128, "t": 25.55, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795813741.439, "t": 47.86, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813779.131, "t": 37.37, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795813799.857, "t": 58.09, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795813839.133, "t": 38.94, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795813858.148, "t": 57.95, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}

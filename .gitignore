@@ -4,4 +4,4 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
-sandbox/runbooks/oncall-notes.md
+sandbox/runbooks/.shop.md.orig
