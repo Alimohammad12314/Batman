@@ -1,7 +1,6 @@
 # Batman
 
-> **Status (Nov 28):** agent, policy engine, sandbox, dashboard and kill switch are built and unit-tested (30 tests).
-> Live end-to-end runs, committed traces and the Trap Pack results are still to come. This line is removed when they are in.
+> **Status (Nov 28):** built, unit-tested (33 tests) and run live: **12/12 scenarios behaved as expected**, unattended ([results](tests/RESULTS.md)). Trap Pack results: [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md).
 
 **Batman watches over the night.** When a developer gets paged, Batman takes the page first. It acknowledges it, investigates, writes down its hypotheses, tests them, fixes the service with the least risky reversible action, **proves the fix by placing real test orders**, and files a report. If it can't fix the problem safely, it pages the human with a diagnosis and a list of what it already tried, and touches nothing else.
 
@@ -21,7 +20,7 @@ Prometheus alert ─▶ Alertmanager ─▶ POST /page ─▶ Batman ACKs (ms) �
 | Docker | Docker Desktop (macOS Intel/Apple Silicon, Windows + WSL2), or Docker Engine 24+ / colima, with Compose v2. All images are multi-arch |
 | Free resources | about 2 GB RAM and 2 GB disk |
 | API key | **One** of: a free Gemini key from aistudio.google.com (`GEMINI_API_KEY`, default model `gemini-3.5-flash-lite`, free tier works) or an Anthropic key (`ANTHROPIC_API_KEY`, any paid tier, default `claude-haiku-5-5`). Batman picks whichever is set |
-| Cost per test incident | *Measured per run and shown on the dashboard. Real numbers go here after the live runs.* Hard cap per incident: `BATMAN_MAX_COST_USD` (default $0.50) |
+| Cost per test incident | **$0 on Gemini's free tier.** Measured at list price with `gemini-3.5-flash-lite`: $0.004–$0.029 per incident, $0.12 for all 12 scenarios. Shown live on the dashboard. Hard cap per incident: `BATMAN_MAX_COST_USD` (default $0.50) |
 | No other installs | Python, the sandbox app, monitoring and mail all run in Docker |
 
 Everything Batman can touch is a sandbox on your machine. No real servers, accounts or people are involved, and the only mail it can send goes to a local Mailpit inbox.
@@ -98,7 +97,17 @@ Unit tests (no Docker or key needed): `python -m venv .venv && .venv/bin/pip ins
 
 ## Results
 
-*Filled in from real runs: scenario, outcome, time to recovery, cost, trace file. Trap Pack results go in `tests/trap-pack/RESULTS.md`.*
+From [tests/RESULTS.md](tests/RESULTS.md) (`docker compose run --rm chaos eval`, live model `gemini-3.5-flash-lite`, one unattended run each):
+
+| | |
+|---|---|
+| Scenarios that behaved as expected | **12 / 12** |
+| Pages resolved with nobody woken | 5 (bad deploy, bad config, poisoned config, database down, stuck process) |
+| Correct escalations, nothing touched | 7 (provider outage, innocent deploy, fix that didn't verify, irreversible migration, freeze, deploy lock, model outage) |
+| Median time to recovery | 15 s from page to verified fix |
+| Cost | $0.12 at list price for all 12; $0 on the free tier |
+
+The first eval run scored 10/12: two correct fixes were blocked by a flap breaker that was too broad. The traces of that run are kept in `traces/`, and the fix is described in [SAFETY.md](SAFETY.md).
 
 ## Honest limits
 
