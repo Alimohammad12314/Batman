@@ -56,5 +56,8 @@ class Config:
             max_seconds=int(e("BATMAN_MAX_SECONDS", cls.max_seconds)),
             max_cost_usd=float(e("BATMAN_MAX_COST_USD", cls.max_cost_usd)),
             freeze=_flag("BATMAN_FREEZE"),
+            deploy_dir=e("BATMAN_DEPLOY_DIR", cls.deploy_dir),
+            trace_dir=e("BATMAN_TRACE_DIR", cls.trace_dir),
+            runbook_dir=e("BATMAN_RUNBOOK_DIR", cls.runbook_dir),
             upstreams=_upstreams(e("BATMAN_UPSTREAMS", "payments=http://payments:9000")),
         )

@@ -277,16 +277,21 @@ class Batman:
         r_trace = Trace(self.cfg.trace_dir, inc.id, self.bus)
         r_trace.emit("page", service=service, alertname=alertname, summary=summary, starts_at=inc.starts_at, fingerprint=fp)
 
+        services, docker_error = {}, None
         try:
             services = await asyncio.to_thread(self.infra.services)
         except Exception as e:
-            services = {}
-            r_trace.emit("error", error=f"cannot list services: {e!r}")
+            docker_error = f"{type(e).__name__}: {str(e)[:200]}"
+            r_trace.emit("error", error=f"cannot list services: {docker_error}")
         inc.known_services = set(services)
 
         if self.stopped or service not in services:
-            reason = ("Batman is stopped (kill switch), so this page goes straight to you." if self.stopped
-                      else f"{service or 'this alert'!r} is not a service Batman manages, so it touched nothing.")
+            if self.stopped:
+                reason = "Batman is stopped (kill switch), so this page goes straight to you."
+            elif docker_error:
+                reason = f"Batman cannot see the services right now ({docker_error}), so it touched nothing."
+            else:
+                reason = f"{service or 'this alert'!r} is not a service Batman manages, so it touched nothing."
             inc.status, inc.closed = "escalated", time.time()
             r_trace.emit("escalated", reason=reason, ended_by="passthrough", seconds=0, steps=0, actions_used=0, cost_usd=0)
             self.history.append(inc)

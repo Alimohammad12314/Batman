@@ -112,6 +112,8 @@ function describe(r) {
     case 'notify': return ['', `✉ ${r.sent ? 'sent to ' + r.to : 'not sent: ' + r.reason}: ${r.subject}`];
     case 'duplicate_page': return ['', `duplicate page (${r.alertname}) attached to this incident`];
     case 'fail_closed': return ['k-denied', `FAIL CLOSED: ${r.error}`];
+    case 'error': return ['k-denied', `error: ${r.error}`];
+    case 'notify_failed': return ['k-denied', `✉ FAILED to send "${r.subject}": ${r.error}`];
     default: return ['', `${r.kind}: ${JSON.stringify(r).slice(0, 200)}`];
   }
 }
