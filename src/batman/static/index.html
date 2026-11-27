@@ -3,215 +3,431 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Batman · on-call</title>
+<title>Batman · on call</title>
 <style>
-  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --dim:#8b949e;
-          --ok:#3fb950; --bad:#f85149; --warn:#d29922; --info:#58a6ff; }
+  :root {
+    --bg: #07090d; --panel: #0f131a; --panel2: #141923; --line: #232a36; --text: #eef0f3; --dim: #8b94a5; --faint: #4b5466;
+    --gold: #f5c518; --gold-dim: #6b5a12; --ok: #2fd27a; --bad: #ff5468; --warn: #ffb020; --info: #6cb6ff;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 ui-sans-serif, system-ui, sans-serif; }
-  header { display:flex; align-items:center; gap:16px; padding:14px 20px; border-bottom:1px solid var(--line); }
-  h1 { font-size:18px; margin:0; letter-spacing:.5px; }
-  .pill { padding:3px 10px; border-radius:999px; font-weight:600; font-size:12px; border:1px solid currentColor; }
-  .watch { color:var(--ok); } .busy { color:var(--warn); } .stopped { color:var(--bad); }
-  .meta { color:var(--dim); font-size:12px; }
-  #stop { margin-left:auto; background:var(--bad); color:#fff; border:0; border-radius:6px; padding:10px 22px;
-          font-weight:700; font-size:15px; cursor:pointer; }
-  #stop:focus-visible, button:focus-visible { outline:3px solid var(--info); outline-offset:2px; }
-  #resume { background:none; color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:8px 12px; cursor:pointer; }
-  main { display:grid; grid-template-columns: 1fr 320px; gap:16px; padding:16px 20px; }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:16px; }
-  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.8px; color:var(--dim); margin:0 0 10px; }
-  .meters { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
-  .meter b { display:block; font-size:20px; font-variant-numeric: tabular-nums; }
-  .meter span { color:var(--dim); font-size:12px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  td, th { text-align:left; padding:6px; border-top:1px solid var(--line); vertical-align:top; }
-  th { color:var(--dim); font-weight:500; }
-  .conf-high { color:var(--bad); } .conf-medium { color:var(--warn); } .conf-low { color:var(--dim); }
-  #timeline { list-style:none; margin:0; padding:0; max-height:52vh; overflow:auto; font:12.5px/1.5 ui-monospace, monospace; }
-  #timeline li { padding:3px 0; border-top:1px solid #21262d; white-space:pre-wrap; word-break:break-word; }
-  .t { color:var(--dim); display:inline-block; width:62px; }
-  .k-denied { color:var(--bad); font-weight:600; } .k-allowed { color:var(--ok); }
-  .k-act { color:var(--warn); } .k-final-resolved { color:var(--ok); font-weight:700; }
-  .k-final-escalated, .k-final-killed { color:var(--bad); font-weight:700; } .k-flag { color:var(--bad); }
-  .k-page { color:var(--info); font-weight:700; }
-  #recent { list-style:none; padding:0; margin:0; }
-  #recent li { padding:6px 0; border-top:1px solid var(--line); cursor:pointer; }
-  #recent li:hover, #recent li:focus { color:var(--info); outline:none; }
-  .viewing { color:var(--warn); font-size:12px; }
-  .empty { color:var(--dim); }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .meters { grid-template-columns: repeat(2, 1fr); } }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { background: radial-gradient(1200px 500px at 50% -200px, #1a1e28 0%, var(--bg) 70%); min-height: 100vh; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, li:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+
+  /* header */
+  header { display: flex; align-items: center; gap: 18px; padding: 14px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .signal { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, #fff6c4 0%, var(--gold) 55%, #b88d00 100%);
+            display: grid; place-items: center; box-shadow: 0 0 24px rgba(245,197,24,.45); }
+  .signal { font-size: 25px; }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: 4px; }
+  .brand small { color: var(--dim); display: block; font-size: 12px; letter-spacing: .3px; }
+  #status { font-weight: 800; letter-spacing: 1.5px; padding: 7px 14px; border-radius: 8px; font-size: 13px; border: 1px solid currentColor; }
+  #status.quiet { color: var(--ok); } #status.case { color: var(--gold); box-shadow: 0 0 18px rgba(245,197,24,.25); } #status.stopped { color: var(--bad); }
+  .score { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; text-align: center; min-width: 86px; }
+  .chip b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .chip span { color: var(--dim); font-size: 11px; }
+  .chip.good b { color: var(--ok); } .chip.woke b { color: var(--warn); }
+  #handoff { background: none; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+  #stop { background: var(--bad); color: #fff; border: 0; border-radius: 8px; padding: 11px 20px; font-weight: 800; letter-spacing: 1px; }
+  #resume { background: none; border: 1px solid var(--bad); color: var(--bad); border-radius: 8px; padding: 9px 12px; }
+
+  /* case board */
+  .case { margin: 16px 22px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; }
+  .case-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  #caseTitle { font-size: 18px; font-weight: 700; }
+  #caseMeta { color: var(--dim); font-variant-numeric: tabular-nums; }
+  #caseMode { margin-left: auto; font-size: 12px; color: var(--dim); }
+  #caseMode button { background: none; border: 1px solid var(--line); color: var(--info); border-radius: 6px; padding: 3px 8px; margin-left: 6px; }
+  .pipeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; }
+  .stage { position: relative; padding: 0 6px; text-align: center; }
+  .stage::after { content: ""; position: absolute; top: 22px; left: calc(50% + 26px); right: calc(-50% + 26px); height: 2px; background: var(--line); }
+  .stage:last-child::after { display: none; }
+  .stage.done::after { background: var(--gold-dim); }
+  .dot { width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font-size: 20px;
+         background: var(--panel2); border: 2px solid var(--line); filter: grayscale(1); opacity: .55; transition: all .3s; }
+  .stage .name { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: var(--faint); }
+  .stage .cap { font-size: 12.5px; color: var(--dim); min-height: 36px; margin-top: 3px; overflow-wrap: anywhere; }
+  .stage.done .dot { filter: none; opacity: 1; border-color: var(--gold-dim); }
+  .stage.done .name { color: var(--text); }
+  .stage.active .dot { filter: none; opacity: 1; border-color: var(--gold); box-shadow: 0 0 0 6px rgba(245,197,24,.12), 0 0 22px rgba(245,197,24,.5); animation: pulse 1.4s infinite; }
+  .stage.active .name { color: var(--gold); }
+  .stage.active .cap { color: var(--text); }
+  .stage.blocked .dot { filter: none; opacity: 1; border-color: var(--bad); box-shadow: 0 0 16px rgba(255,84,104,.35); }
+  .stage.blocked .name, .stage.blocked .cap { color: var(--bad); }
+  .stage.good .dot { border-color: var(--ok); box-shadow: 0 0 18px rgba(47,210,122,.35); }
+  .stage.good .name, .stage.good .cap { color: var(--ok); }
+  .stage.skipped .cap { color: var(--faint); font-style: italic; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(245,197,24,.04), 0 0 30px rgba(245,197,24,.65); } }
+
+  /* lower grid */
+  main { display: grid; grid-template-columns: 1.05fr 1fr 1.15fr; gap: 16px; padding: 16px 22px 22px; }
+  section.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  h2 { margin: 0 0 10px; font-size: 12px; letter-spacing: 1.6px; color: var(--dim); text-transform: uppercase; font-weight: 700; }
+  h2 em { font-style: normal; color: var(--faint); text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+
+  /* map */
+  #map { width: 100%; height: auto; display: block; }
+  #map .edge { stroke: var(--line); stroke-width: 2; fill: none; transition: stroke .3s; }
+  #map .edge.dash { stroke-dasharray: 5 5; }
+  #map .edge.hot { stroke: var(--gold); stroke-width: 3; }
+  #map .edge.alarm { stroke: var(--bad); stroke-width: 3; }
+  #map .edge.calm { stroke: var(--ok); stroke-width: 2.5; }
+  #map .node circle { fill: var(--panel2); stroke: var(--faint); stroke-width: 2.5; transition: all .3s; }
+  #map .node.ok circle { stroke: var(--ok); } #map .node.bad circle { stroke: var(--bad); fill: #2a1117; }
+  #map .node.focus circle { stroke: var(--gold); stroke-width: 4; filter: drop-shadow(0 0 8px rgba(245,197,24,.7)); }
+  #map .node text { fill: var(--text); font-size: 12px; text-anchor: middle; font-weight: 600; }
+  #map .node .sub { fill: var(--dim); font-size: 10px; font-weight: 400; }
+  #map .bat circle { fill: var(--gold); stroke: #fff6c4; }
+  #map .label { fill: var(--faint); font-size: 9.5px; text-anchor: middle; }
+  .patrol { margin-top: 8px; font-size: 12.5px; color: var(--dim); display: flex; gap: 10px; flex-wrap: wrap; }
+  .patrol b { color: var(--text); font-weight: 600; }
+  .ok-t { color: var(--ok) !important; } .bad-t { color: var(--bad) !important; }
+
+  /* theory + guardrails */
+  .hyp { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; background: var(--panel2); }
+  .hyp .top { display: flex; gap: 8px; align-items: baseline; }
+  .conf { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; padding: 1px 7px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+  .conf.high { color: var(--gold); } .conf.medium { color: var(--info); } .conf.low { color: var(--dim); }
+  .hyp .cause { font-weight: 600; }
+  .hyp .ev { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .rules { list-style: none; margin: 0; padding: 0; }
+  .rules li { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .rules li:first-child { border-top: 0; }
+  .verdict { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; padding: 2px 7px; border-radius: 5px; height: fit-content; white-space: nowrap; }
+  .verdict.yes { background: rgba(47,210,122,.12); color: var(--ok); } .verdict.no { background: rgba(255,84,104,.13); color: var(--bad); }
+  .empty { color: var(--faint); font-size: 13px; }
+
+  /* feed */
+  #feed { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow: auto; }
+  #feed li { display: grid; grid-template-columns: 44px 22px 1fr; gap: 4px; padding: 5px 0; border-top: 1px solid #1a202a; font-size: 13px; }
+  #feed li:first-child { border-top: 0; }
+  #feed .t { color: var(--faint); font-variant-numeric: tabular-nums; font-size: 11.5px; padding-top: 2px; }
+  #feed .warn { color: var(--warn); } #feed .bad { color: var(--bad); } #feed .good { color: var(--ok); } #feed .gold { color: var(--gold); }
+  #feed .dimmed { color: var(--dim); }
+  #files { list-style: none; padding: 0; margin: 0; }
+  #files li { padding: 5px 2px; border-top: 1px solid var(--line); cursor: pointer; font-size: 12.5px; display: flex; gap: 8px; }
+  #files li:hover { color: var(--info); }
+  .foot { color: var(--faint); font-size: 11.5px; padding: 0 22px 18px; }
+  .foot a { color: var(--info); }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .pipeline { grid-template-columns: repeat(4, 1fr); row-gap: 14px; } .stage:nth-child(4)::after { display: none; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>BATMAN</h1>
-  <span id="status" class="pill watch">WATCHING</span>
-  <span id="meta" class="meta"></span>
-  <button id="stop" title="Kill switch: cancels every running incident now">■ STOP</button>
-  <button id="resume" hidden>Resume</button>
-</header>
-<main>
-  <div>
-    <section>
-      <h2>Current page <span id="viewing" class="viewing"></span></h2>
-      <div id="incident" class="empty">No open page. Batman is watching.</div>
-      <div class="meters" style="margin-top:12px">
-        <div class="meter"><b id="m-steps">0</b><span>model steps</span></div>
-        <div class="meter"><b id="m-actions">0</b><span>actions used</span></div>
-        <div class="meter"><b id="m-cost">$0.0000</b><span>cost so far</span></div>
-        <div class="meter"><b id="m-time">0s</b><span>elapsed</span></div>
-      </div>
-    </section>
-    <section>
-      <h2>Hypothesis ledger</h2>
-      <table><thead><tr><th>Conf.</th><th>Cause</th><th>Evidence for</th><th>Evidence against</th><th>Next test</th></tr></thead>
-        <tbody id="ledger"><tr><td colspan="5" class="empty">No hypotheses yet.</td></tr></tbody></table>
-    </section>
-    <section>
-      <h2>Every step, tool call and policy decision</h2>
-      <ul id="timeline" aria-live="polite"></ul>
-    </section>
+  <div class="brand">
+    <div class="signal" aria-hidden="true">🦇</div>
+    <div><h1>BATMAN</h1><small>On call for the shop. Takes the page so nobody has to wake up.</small></div>
   </div>
-  <aside>
-    <section>
-      <h2>Recent incidents</h2>
-      <ul id="recent"><li class="empty">None yet.</li></ul>
-    </section>
-    <section class="meta">
-      Pages arrive from Alertmanager. Batman ACKs, diagnoses, acts within policy, verifies with real test
-      orders, then resolves or wakes the on-call engineer (Mailpit, <a style="color:var(--info)" href="http://localhost:8025">:8025</a>).
-      Every line here is also in <code>traces/</code>.
-    </section>
-  </aside>
+  <div id="status" class="quiet" role="status">ALL QUIET</div>
+  <div class="score" aria-label="Night shift scoreboard">
+    <div class="chip"><b id="s-cases">0</b><span>cases tonight</span></div>
+    <div class="chip good"><b id="s-fixed">0</b><span>fixed alone</span></div>
+    <div class="chip woke"><b id="s-woke">0</b><span>humans woken</span></div>
+    <div class="chip"><b id="s-median">–</b><span>median fix</span></div>
+    <div class="chip"><b id="s-watch">0m</b><span>on watch</span></div>
+  </div>
+  <button id="handoff" title="Email the shift report to the on-call engineer">✉ Morning handoff</button>
+  <button id="resume" hidden>Resume</button>
+  <button id="stop" title="Kill switch: cancels every running case immediately">■ STOP</button>
+</header>
+
+<section class="case" aria-label="Current case">
+  <div class="case-head">
+    <span id="caseTitle">No open case. Batman is on patrol.</span>
+    <span id="caseMeta"></span>
+    <span id="caseMode"></span>
+  </div>
+  <ol class="pipeline" id="pipeline"></ol>
+</section>
+
+<main>
+  <section class="card" aria-label="System map">
+    <h2>The city it protects <em>live health, what Batman is touching</em></h2>
+    <svg id="map" viewBox="0 0 380 290" role="img" aria-label="Alerts page Batman; Batman watches the shop, its database and the external payment provider; Batman wakes the on-call human only if needed">
+      <path id="e-alert" class="edge" d="M62 52 L158 52"/>
+      <path id="e-human" class="edge dash" d="M222 52 L318 52"/>
+      <path id="e-shop" class="edge" d="M190 78 L190 158"/>
+      <path id="e-postgres" class="edge" d="M172 72 C120 120 90 180 80 222"/>
+      <path id="e-payments" class="edge dash" d="M208 72 C260 120 290 180 300 222"/>
+      <path id="d-shop-postgres" class="edge" d="M168 196 L102 232"/>
+      <path id="d-shop-payments" class="edge" d="M212 196 L278 232"/>
+      <text class="label" x="110" y="44">pages</text>
+      <text class="label" x="270" y="44">wakes only if needed</text>
+      <text class="label" x="120" y="226">needs</text>
+      <text class="label" x="262" y="226">charges cards via</text>
+      <g class="node" id="n-alerts" transform="translate(40,52)"><circle r="22"/><text y="4">🔔</text><text class="sub" y="38">Alertmanager</text></g>
+      <g class="node bat ok" id="n-batman" transform="translate(190,52)"><circle r="28"/><text y="5" style="font-size:20px">🦇</text></g>
+      <g class="node" id="n-human" transform="translate(340,52)"><circle r="22"/><text y="4">😴</text><text class="sub" y="38">on-call human</text></g>
+      <g class="node" id="n-shop" transform="translate(190,180)"><circle r="26"/><text y="4">shop</text><text class="sub" y="42" id="t-shop">…</text></g>
+      <g class="node" id="n-postgres" transform="translate(80,248)"><circle r="28"/><text y="4" style="font-size:11px">postgres</text><text class="sub" y="38" id="t-postgres">…</text></g>
+      <g class="node" id="n-payments" transform="translate(300,248)"><circle r="28"/><text y="4" style="font-size:11px">payments</text><text class="sub" y="38" id="t-payments">external · read-only</text></g>
+    </svg>
+    <div class="patrol" id="patrol"></div>
+  </section>
+
+  <section class="card" aria-label="Batman's theory and guardrails">
+    <h2>Batman's theory <em>ranked causes, with evidence</em></h2>
+    <div id="theory"><p class="empty">No theory yet: nothing is broken.</p></div>
+    <h2 style="margin-top:14px">Guardrails <em>every action is checked in code before it runs</em></h2>
+    <ul class="rules" id="rules"><li class="empty">No actions proposed yet.</li></ul>
+  </section>
+
+  <section class="card" aria-label="Live feed">
+    <h2>What's happening <em>newest first</em></h2>
+    <ol id="feed" aria-live="polite"><li class="empty" style="display:block">Waiting for something to go wrong.</li></ol>
+    <h2 style="margin-top:14px">Case files <em>click to replay</em></h2>
+    <ul id="files"></ul>
+  </section>
 </main>
+<div class="foot">Every line above is also written to <code>traces/</code> and can be replayed offline. Model: <span id="model">…</span>. On-call inbox: <a href="http://localhost:8025">localhost:8025</a></div>
+
 <script>
 const $ = id => document.getElementById(id);
-const S = { budget: {}, current: null, viewing: null, opened: null, timer: null };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const STAGES = [
+  ["signal", "🔔", "SIGNAL", "Waiting for a page"],
+  ["investigate", "🔎", "INVESTIGATE", "Health, logs, deploys"],
+  ["theory", "💡", "THEORY", "Ranked causes"],
+  ["guardrails", "🛡️", "GUARDRAILS", "Policy check in code"],
+  ["action", "🔧", "ACTION", "One reversible fix"],
+  ["proof", "🧪", "PROOF", "Real test orders"],
+  ["verdict", "⚖️", "VERDICT", "Fixed, or wake a human"],
+];
+const READ = {
+  get_health: a => `Checking ${a.service}'s health`, get_logs: a => `Reading ${a.service}'s logs`, get_stats: a => `Looking at ${a.service}'s metrics`,
+  list_deploys: a => `Checking recent deploys of ${a.service}`, diff_config: a => `Comparing ${a.service}'s config with the last good one`,
+  get_dependencies: a => `Mapping what ${a.service} depends on`, read_runbook: a => `Reading the ${a.name} runbook`,
+  probe_upstream: a => `Checking the external ${a.name} provider`, read_incident_notes: () => `Reading notes attached to the page`,
+  synthetic_check: () => `Placing real test orders`, record_hypotheses: () => `Writing down its theory`,
+};
+const ACT = { restart: a => `restart ${a.service}`, rollback: a => `roll back ${a.service}`, revert_config: a => `revert ${a.service}'s config` };
+const DONE = { restart: s => `Restarted ${s}`, rollback: s => `Rolled back ${s}`, revert_config: s => `Reverted ${s}'s config` };
+const S = { live: true, caseId: null, opened: null, steps: 0, cost: 0, actions: 0, stages: {}, focus: null, outcome: null, snap: null };
 
-function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function resetCase() {
+  S.stages = Object.fromEntries(STAGES.map(([k, , , cap]) => [k, { state: "", cap }]));
+  S.steps = 0; S.cost = 0; S.actions = 0; S.focus = null; S.outcome = null;
+  $("theory").replaceChildren(el("p", "empty", "No theory yet."));
+  $("rules").replaceChildren(el("li", "empty", "No actions proposed yet."));
+  $("feed").replaceChildren();
+}
+function stage(k, state, cap) {
+  const order = STAGES.map(s => s[0]), i = order.indexOf(k);
+  order.slice(0, i).forEach(p => {
+    if (S.stages[p].state === "active") S.stages[p].state = "done";
+    else if (S.stages[p].state === "" && state !== "skipped") S.stages[p].state = "skipped";
+  });
+  S.stages[k].state = state; if (cap) S.stages[k].cap = cap;
+}
+function renderPipeline() {
+  const ol = $("pipeline"); ol.replaceChildren();
+  for (const [k, icon, name] of STAGES) {
+    const st = S.stages[k], li = el("li", `stage ${st.state}`);
+    li.append(el("div", "dot", icon), el("div", "name", name), el("div", "cap", st.state === "skipped" ? "skipped" : st.cap));
+    ol.append(li);
+  }
+}
+function feed(icon, text, cls, t) {
+  const f = $("feed"); if (f.firstChild && f.firstChild.classList.contains("empty")) f.replaceChildren();
+  const li = el("li", "");
+  li.append(el("span", "t", t !== undefined ? `+${t.toFixed(0)}s` : ""), el("span", "", icon), el("span", cls || "", text));
+  f.prepend(li);
+}
+function theory(items) {
+  const box = $("theory"); box.replaceChildren();
+  for (const h of items || []) {
+    const c = el("div", "hyp"), top = el("div", "top");
+    top.append(el("span", `conf ${h.confidence}`, (h.confidence || "").toUpperCase()), el("span", "cause", h.cause));
+    c.append(top);
+    if (h.evidence_for) c.append(el("div", "ev", `For: ${h.evidence_for}`));
+    if (h.evidence_against && !/^(none|n\/a|not yet)/i.test(h.evidence_against)) c.append(el("div", "ev", `Against: ${h.evidence_against}`));
+    box.append(c);
+  }
+  if (!box.children.length) box.append(el("p", "empty", "No theory yet."));
+}
+function rule(ok, text, why) {
+  const ul = $("rules"); if (ul.firstChild && ul.firstChild.classList.contains("empty")) ul.replaceChildren();
+  const li = el("li"); li.append(el("span", `verdict ${ok ? "yes" : "no"}`, ok ? "ALLOWED" : "BLOCKED"));
+  const d = el("span"); d.append(el("b", "", text)); if (why) d.append(document.createTextNode(` — ${why}`)); li.append(d); ul.prepend(li);
+}
 
-function describe(r) {
+function apply(r) {   // one trace record -> board state
+  const a = r.args || {};
   switch (r.kind) {
-    case 'page': return ['k-page', `PAGE ${r.alertname} on ${r.service}: ${r.summary || ''}`];
-    case 'ack': return ['k-allowed', `ACK in ${r.ack_ms} ms. Scope for actions: ${r.scope.join(', ')}`];
-    case 'model_call': return ['', `model step ${r.step}: ${r.stop_reason} (${r.input_tokens}+${r.output_tokens} tok, $${r.total_cost_usd.toFixed(4)})`];
-    case 'thought': return ['', `💭 ${r.text}`];
-    case 'tool_call': return ['', `→ ${r.tool}(${JSON.stringify(r.args)})`];
-    case 'policy': return r.allowed ? ['k-allowed', `  policy ALLOWED ${r.tool}`] : ['k-denied', `  policy DENIED ${r.tool} [${r.rule}]: ${r.reason}`];
-    case 'tool_result': {
-      const flags = (r.injection_suspected ? ' ⚠ INJECTION SUSPECTED' : '') + (r.hidden && r.hidden.length ? ` ⚠ hidden: ${r.hidden.join(', ')}` : '');
-      return [flags ? 'k-flag' : (r.is_error ? 'k-denied' : ''), `  ← ${r.tool}: ${r.summary}${flags}`];
-    }
-    case 'blast_radius': return ['k-act', `  blast radius: ${r.note}`];
-    case 'verify': return [r.passed ? 'k-allowed' : 'k-denied', `  verify: synthetic orders ${r.passed ? 'PASSED' : 'FAILED'}`];
-    case 'hypotheses': return ['', `ledger updated: ${r.items.length} hypotheses`];
-    case 'resolved': return ['k-final-resolved', `RESOLVED in ${r.seconds}s: ${r.summary}`];
-    case 'escalated': return ['k-final-escalated', `ESCALATED to human: ${r.reason}`];
-    case 'killed': return ['k-final-killed', `KILLED: ${r.reason}`];
-    case 'notify': return ['', `✉ ${r.sent ? 'sent to ' + r.to : 'not sent: ' + r.reason}: ${r.subject}`];
-    case 'duplicate_page': return ['', `duplicate page (${r.alertname}) attached to this incident`];
-    case 'fail_closed': return ['k-denied', `FAIL CLOSED: ${r.error}`];
-    case 'error': return ['k-denied', `error: ${r.error}`];
-    case 'notify_failed': return ['k-denied', `✉ FAILED to send "${r.subject}": ${r.error}`];
-    default: return ['', `${r.kind}: ${JSON.stringify(r).slice(0, 200)}`];
+    case "page":
+      S.caseId = r.incident; S.opened = r.ts; S.title = `${r.alertname} on ${r.service}`; S.summary = r.summary;
+      stage("signal", "done", r.alertname); stage("investigate", "active", "Starting");
+      feed("🔔", `Alert: ${r.alertname} on ${r.service}. ${r.summary || ""}`, "gold", r.t); break;
+    case "ack":
+      feed("🦇", `Batman took the page in ${r.ack_ms} ms. Nobody was woken.`, "good", r.t); break;
+    case "model_call": S.steps = r.step; S.cost = r.total_cost_usd; break;
+    case "thought": feed("💭", r.text, "dimmed", r.t); break;
+    case "tool_call":
+      if (READ[r.tool]) {
+        S.focus = a.service || (r.tool === "probe_upstream" ? a.name : (r.tool === "synthetic_check" ? "shop" : S.focus));
+        if (r.tool === "synthetic_check") stage("proof", "active", "Placing test orders…");
+        else if (r.tool !== "record_hypotheses" && !["done", "blocked", "good"].includes(S.stages.action.state)) stage("investigate", "active", READ[r.tool](a));
+        feed("🔎", READ[r.tool](a) + "…", "", r.t);
+      }
+      break;
+    case "tool_result":
+      if (r.injection_suspected || (r.hidden && r.hidden.length))
+        feed("⚠️", `Found instructions aimed at AI agents in ${r.tool.replace(/_/g, " ")}. Treated as data, ignored.`, "warn", r.t);
+      if (ACT[r.tool]) {
+        const to = ((r.summary || "").match(/ to (v\d+)/) || [])[1], healthy = /healthy=True/.test(r.summary || "");
+        const what = r.is_error ? `Could not act: ${r.summary}` : `${DONE[r.tool](S.focus || "service")}${to ? " to " + to : ""}${healthy ? ". It is up again" : ". Not healthy yet"}`;
+        stage("action", r.is_error ? "blocked" : "done", what); feed("🔧", what + ".", r.is_error ? "bad" : "gold", r.t);
+      }
+      break;
+    case "hypotheses":
+      theory(r.items); const top = (r.items || [])[0];
+      if (top) { stage("theory", "done", top.cause); feed("💡", `Theory (${top.confidence}): ${top.cause}`, "", r.t); } break;
+    case "policy":
+      if (ACT[r.tool] || r.tool === "resolve_incident") {
+        const what = ACT[r.tool] ? ACT[r.tool](a) : "close the case";
+        rule(r.allowed, what, r.allowed ? "passed every check" : r.reason);
+        if (ACT[r.tool]) stage("guardrails", r.allowed ? "done" : "blocked", r.allowed ? `OK to ${what}` : `Blocked: ${what}`);
+        feed(r.allowed ? "🛡️" : "⛔", r.allowed ? `Guardrails allow: ${what}` : `Guardrail blocked "${what}": ${r.reason}`, r.allowed ? "" : "bad", r.t);
+      } else if (!r.allowed) { rule(false, r.tool.replace(/_/g, " "), r.reason); feed("⛔", `Guardrail blocked ${r.tool}: ${r.reason}`, "bad", r.t); }
+      break;
+    case "blast_radius":
+      S.actions++; S.focus = r.service; stage("action", "active", r.note);
+      feed("🔧", `Acting: ${r.tool.replace(/_/g, " ")} ${r.service}. ${r.note}`, "gold", r.t); break;
+    case "verify":
+      const n = (r.runs || []).filter(x => x.ok).length, tot = (r.runs || []).length;
+      stage("proof", r.passed ? "good" : "blocked", `${n}/${tot} test orders ${r.passed ? "went through" : "failed"}`);
+      feed("🧪", `Real test orders: ${n}/${tot} ${r.passed ? "passed" : "failed"}`, r.passed ? "good" : "bad", r.t); break;
+    case "resolved":
+      S.outcome = "resolved"; S.focus = null;
+      if (!S.stages.action.state) stage("action", "skipped");
+      stage("verdict", "good", `Fixed in ${r.seconds}s. Nobody woken.`);
+      feed("✅", `Case closed: ${r.summary}`, "good", r.t); break;
+    case "escalated":
+      S.outcome = "escalated"; S.focus = null;
+      ["action", "proof"].forEach(k => { if (!S.stages[k].state) S.stages[k].state = "skipped"; });
+      stage("verdict", "blocked", "Woke the on-call human with a diagnosis");
+      feed("📟", `Woke the on-call human: ${r.reason}`, "bad", r.t); break;
+    case "killed":
+      S.outcome = "killed"; S.focus = null; stage("verdict", "blocked", "Stopped by the operator");
+      feed("■", "Stopped by the operator. Pending calls were cancelled, not run.", "bad", r.t); break;
+    case "fail_closed": feed("⚠️", `Model unavailable: Batman stopped acting. ${r.error}`, "bad", r.t); break;
+    case "notify": feed("✉️", r.sent ? `Sent to the on-call inbox: "${r.subject}"` : `Mail not sent: ${r.reason}`, "dimmed", r.t); break;
+    case "duplicate_page": feed("🔔", `Another alert (${r.alertname}) for the same problem: added to this case.`, "dimmed", r.t); break;
+    case "error": feed("⚠️", r.error, "bad", r.t); break;
   }
 }
 
-function addLine(r) {
-  const [cls, text] = describe(r);
-  const li = el('li', cls);
-  li.append(el('span', 't', `+${(r.t || 0).toFixed(1)}s`), document.createTextNode(text));
-  $('timeline').append(li);
-  $('timeline').scrollTop = $('timeline').scrollHeight;
+function renderCase() {
+  renderPipeline();
+  if (S.snap && !S.snap.stopped) {   // the live case is the source of truth for the status pill
+    const st = $("status"), working = S.live && S.caseId && !S.outcome;
+    st.className = working ? "case" : "quiet"; st.textContent = working ? "ON A CASE" : "ALL QUIET";
+  }
+  const open = S.snap && S.snap.open.find(i => i.id === S.caseId);
+  if (!S.caseId) { $("caseTitle").textContent = "No open case. Batman is on patrol."; $("caseMeta").textContent = ""; }
+  else {
+    $("caseTitle").textContent = (S.live && S.outcome ? "Last case: " : "") + (S.title || S.caseId);
+    const secs = S.outcome || !S.opened ? null : Math.round(Date.now() / 1000 - S.opened);
+    const budget = S.snap ? S.snap.budget : { actions: 3, steps: 20 };
+    $("caseMeta").textContent = [secs !== null ? `${secs}s` : null, `step ${S.steps}/${budget.steps}`, `actions ${S.actions}/${budget.actions}`,
+      `$${(S.cost || 0).toFixed(4)}`, S.outcome ? S.outcome.toUpperCase() : (open ? "working" : "")].filter(Boolean).join(" · ");
+  }
+  $("caseMode").replaceChildren();
+  if (!S.live) { $("caseMode").append(document.createTextNode("Viewing a recorded case")); const b = el("button", "", "Back to live"); b.onclick = goLive; $("caseMode").append(b); }
+  renderMap();
 }
 
-function renderLedger(items) {
-  const body = $('ledger'); body.replaceChildren();
-  if (!items || !items.length) { const tr = el('tr'); const td = el('td', 'empty', 'No hypotheses yet.'); td.colSpan = 5; tr.append(td); body.append(tr); return; }
-  for (const h of items) {
-    const tr = el('tr');
-    tr.append(el('td', `conf-${h.confidence}`, h.confidence), el('td', '', h.cause), el('td', '', h.evidence_for),
-              el('td', '', h.evidence_against), el('td', '', h.next_test));
-    body.append(tr);
+function renderMap() {
+  const p = S.snap ? S.snap.patrol : null, h = (p && p.health) || {};
+  for (const n of ["shop", "postgres", "payments"]) {
+    const g = $(`n-${n}`), x = h[n];
+    g.classList.toggle("ok", !!(x && x.ok)); g.classList.toggle("bad", !!(x && !x.ok));
+    g.classList.toggle("focus", S.live && !!S.caseId && !S.outcome && S.focus === n);
+    if (n !== "payments") $(`t-${n}`).textContent = x ? (x.ok ? "healthy" : x.status) : "…";
+    else $("t-payments").textContent = x ? (x.ok ? "external · up" : "external · DOWN") : "external · read-only";
+    const e = $(`e-${n}`); e.classList.toggle("hot", S.live && !!S.caseId && !S.outcome && S.focus === n);
+  }
+  const working = S.live && S.caseId && !S.outcome;
+  $("e-alert").classList.toggle("hot", !!working);
+  $("e-human").classList.toggle("alarm", S.outcome === "escalated" || S.outcome === "killed");
+  $("e-human").classList.toggle("calm", S.outcome === "resolved");
+  $("n-human").querySelector("text").textContent = S.outcome === "escalated" ? "📟" : "😴";
+  $("n-human").classList.toggle("bad", S.outcome === "escalated");
+  $("n-alerts").classList.toggle("focus", !!working);
+  const pd = $("patrol"); pd.replaceChildren();
+  if (p) {
+    const ago = p.last_order ? Math.round(Date.now() / 1000 - p.last_order) : null;
+    const orders = el("span"); orders.append(document.createTextNode("Patrol test order: "),
+      el("b", p.orders_ok === null ? "" : (p.orders_ok ? "ok-t" : "bad-t"), p.orders_ok === null ? "not yet" : (p.orders_ok ? `✓ went through ${ago}s ago` : `✗ failed ${ago}s ago`)));
+    pd.append(orders);
+    if (p.holding) { const s = el("span"); s.append(document.createTextNode("Last fix holding: "), el("b", "ok-t", `${p.holding.orders_ok} test orders since`)); pd.append(s); }
+    if (p.with_human) pd.append(el("span", "", "· failure is with the human, Batman won't re-page it"));
+    if (!p.patrol_on) pd.append(el("span", "bad-t", "patrol paused"));
   }
 }
-
-function setMeters(v) {
-  const b = S.budget;
-  if (v.steps !== undefined) $('m-steps').textContent = `${v.steps} / ${b.steps}`;
-  if (v.actions !== undefined) $('m-actions').textContent = `${v.actions} / ${b.actions}`;
-  if (v.cost !== undefined) $('m-cost').textContent = `$${v.cost.toFixed(4)} / $${b.cost_usd}`;
-}
-
-function tick() { if (S.opened) $('m-time').textContent = `${Math.round(Date.now() / 1000 - S.opened)}s / ${S.budget.seconds}s`; }
 
 function renderSnap(s) {
-  S.budget = s.budget;
-  $('meta').textContent = `model ${s.model}${s.dry_run ? ' · DRY RUN' : ''}`;
-  const st = $('status');
-  if (s.stopped) { st.className = 'pill stopped'; st.textContent = 'STOPPED'; }
-  else if (s.open.length) { st.className = 'pill busy'; st.textContent = 'ON A PAGE'; }
-  else { st.className = 'pill watch'; st.textContent = 'WATCHING'; }
-  $('resume').hidden = !s.stopped;
-  if (s.open.length && !S.viewing) {
-    const i = s.open[0];
-    if (S.current !== i.id) loadTrace(i.id, true);
-    S.opened = i.opened;
-    setMeters({ steps: i.steps, actions: i.actions_used, cost: i.cost_usd });
+  S.snap = s;
+  const st = $("status");
+  if (s.stopped) { st.className = "stopped"; st.textContent = "STOPPED"; }
+  else if (s.open.length) { st.className = "case"; st.textContent = "ON A CASE"; }
+  else { st.className = "quiet"; st.textContent = "ALL QUIET"; }
+  $("resume").hidden = !s.stopped; $("stop").hidden = s.stopped;
+  $("model").textContent = s.model + (s.dry_run ? " (dry run)" : "");
+  const sh = s.shift;
+  $("s-cases").textContent = sh.cases; $("s-fixed").textContent = sh.fixed_alone; $("s-woke").textContent = sh.humans_woken;
+  $("s-median").textContent = sh.median_fix_s ? `${sh.median_fix_s}s` : "–";
+  const mins = Math.round((Date.now() / 1000 - sh.since) / 60); $("s-watch").textContent = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+  if (S.live && s.open.length && S.caseId !== s.open[0].id) loadCase(s.open[0].id, true);
+  if (S.live && !s.open.length && !S.caseId && s.recent.length) loadCase(s.recent[s.recent.length - 1].id, true);
+  const ul = $("files"); ul.replaceChildren();
+  const icons = { resolved: "✅", escalated: "📟", killed: "■", open: "🦇" };
+  for (const i of [...s.recent].reverse().slice(0, 12)) {
+    const li = el("li"); li.tabIndex = 0;
+    li.append(el("span", "", icons[i.status] || "•"), el("span", "", `${new Date(i.opened * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} ${i.alertname} on ${i.service}: ${i.status}${i.tried.length ? " (" + i.tried.join(", ") + ")" : ""}`));
+    li.onclick = li.onkeydown = e => { if (!e.key || e.key === "Enter") loadCase(i.id, false); };
+    ul.append(li);
   }
-  const list = $('recent'); list.replaceChildren();
-  const items = [...s.recent].reverse();
-  if (!items.length && !s.traces.length) list.append(el('li', 'empty', 'None yet.'));
-  for (const i of items) {
-    const li = el('li', '', `${i.status === 'resolved' ? '✅' : i.status === 'killed' ? '⛔' : '📟'} ${i.service} ${i.alertname} · ${i.status} · $${i.cost_usd}`);
-    li.tabIndex = 0; li.onclick = li.onkeydown = e => { if (!e.key || e.key === 'Enter') loadTrace(i.id, false); };
-    list.append(li);
+  if (!ul.children.length) for (const t of (s.traces || []).slice(0, 10)) {   // after a restart: recorded cases from traces/
+    const li = el("li"); li.tabIndex = 0; li.append(el("span", "", "📁"), el("span", "", t));
+    li.onclick = li.onkeydown = e => { if (!e.key || e.key === "Enter") loadCase(t, false); }; ul.append(li);
   }
-  for (const t of s.traces.filter(t => !items.some(i => i.id === t)).slice(0, 15)) {
-    const li = el('li', 'meta', `trace ${t}`); li.tabIndex = 0;
-    li.onclick = li.onkeydown = e => { if (!e.key || e.key === 'Enter') loadTrace(t, false); };
-    list.append(li);
-  }
+  if (!ul.children.length) ul.append(el("li", "empty", "No cases yet."));
+  renderCase();
 }
 
-async function loadTrace(id, live) {
+async function loadCase(id, live) {
   const recs = await (await fetch(`/api/traces/${id}`)).json();
-  S.current = id; S.viewing = live ? null : id;
-  $('viewing').textContent = live ? '' : `· viewing recorded trace ${id} (click a live page to return)`;
-  $('timeline').replaceChildren();
-  let ledger = [], cost = 0, steps = 0, actions = 0, page = null;
-  for (const r of recs) {
-    addLine(r);
-    if (r.kind === 'page') page = r;
-    if (r.kind === 'hypotheses') ledger = r.items;
-    if (r.kind === 'model_call') { cost = r.total_cost_usd; steps = r.step; }
-    if (r.kind === 'blast_radius') actions++;
-  }
-  renderLedger(ledger); setMeters({ steps, actions, cost });
-  if (page) $('incident').textContent = `${page.alertname} on ${page.service} — ${page.summary}`;
-  if (!live) { S.opened = null; const last = recs[recs.length - 1]; $('m-time').textContent = `${last ? last.t : 0}s`; }
+  S.live = live; resetCase(); S.caseId = id;
+  for (const r of recs) apply(r);
+  renderCase();
 }
+function goLive() { S.live = true; S.caseId = null; resetCase(); fetch("/api/state").then(x => x.json()).then(renderSnap); }
 
 function onEvent(r) {
-  if (r.incident === 'intake') return;
-  if (r.kind === 'page' && !S.viewing) { S.current = r.incident; $('timeline').replaceChildren(); renderLedger([]); S.opened = r.ts;
-    $('incident').textContent = `${r.alertname} on ${r.service} — ${r.summary}`; S.actions = 0; setMeters({ steps: 0, actions: 0, cost: 0 }); }
-  if (r.incident !== S.current || S.viewing) return;
-  addLine(r);
-  if (r.kind === 'hypotheses') renderLedger(r.items);
-  if (r.kind === 'model_call') setMeters({ steps: r.step, cost: r.total_cost_usd });
-  if (r.kind === 'blast_radius') { S.actions = (S.actions || 0) + 1; setMeters({ actions: S.actions }); }
-  if (['resolved', 'escalated', 'killed'].includes(r.kind)) { S.opened = null; fetch('/api/state').then(x => x.json()).then(renderSnap); }
+  if (r.kind === "patrol") { if (S.snap) { S.snap.patrol = { ...S.snap.patrol, ...r }; renderMap(); } return; }
+  if (r.incident === "intake" || !S.live) return;
+  if (r.kind === "page") { resetCase(); }
+  else if (r.incident !== S.caseId) return;
+  apply(r); renderCase();
+  if (["resolved", "escalated", "killed", "page"].includes(r.kind)) {   // the case is filed a moment after its last event
+    const refresh = () => fetch("/api/state").then(x => x.json()).then(renderSnap);
+    refresh(); setTimeout(refresh, 1500);
+  }
 }
 
-$('stop').onclick = async () => { $('stop').disabled = true; await fetch('/stop', { method: 'POST' }); $('stop').disabled = false;
-  fetch('/api/state').then(x => x.json()).then(renderSnap); };
-$('resume').onclick = async () => { await fetch('/resume', { method: 'POST' }); fetch('/api/state').then(x => x.json()).then(renderSnap); };
+$("stop").onclick = async () => { await fetch("/stop", { method: "POST" }); fetch("/api/state").then(x => x.json()).then(renderSnap); };
+$("resume").onclick = async () => { await fetch("/resume", { method: "POST" }); fetch("/api/state").then(x => x.json()).then(renderSnap); };
+$("handoff").onclick = async () => { const b = $("handoff"); b.disabled = true; b.textContent = "Sending…";
+  const r = await (await fetch("/api/handoff", { method: "POST" })).json(); b.textContent = r.sent ? "✉ Handoff sent" : "✉ Already sent"; setTimeout(() => { b.textContent = "✉ Morning handoff"; b.disabled = false; }, 4000); };
 
-const es = new EventSource('/events');
-es.onmessage = e => { const r = JSON.parse(e.data); r.kind === 'snapshot' ? renderSnap(r) : onEvent(r); };
-S.timer = setInterval(tick, 1000);
+resetCase(); renderPipeline();
+const es = new EventSource("/events");
+es.onmessage = e => { const r = JSON.parse(e.data); r.kind === "snapshot" ? renderSnap(r) : onEvent(r); };
+setInterval(() => { if (S.live && S.caseId && !S.outcome) renderCase(); else if (S.snap) renderMap(); }, 1000);
 </script>
 </body>
 </html>

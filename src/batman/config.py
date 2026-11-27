@@ -45,6 +45,10 @@ class Config:
     verify_interval_s: float = 3.0
     lock_wait_s: int = 20
     llm_timeout_s: float = 60.0
+    patrol: bool = True  # Batman's own checks: health every patrol_interval_s, a real test order every few ticks
+    patrol_interval_s: float = 10.0
+    patrol_order_every: int = 3
+    holding_window_s: int = 600  # a failure this soon after a fix is reported as a regression
     thinking: str = "low"  # Gemini thinking level: minimal | low | medium | high (default thinking took 35 s per step)
 
     @classmethod
@@ -64,6 +68,7 @@ class Config:
             max_cost_usd=float(e("BATMAN_MAX_COST_USD", cls.max_cost_usd)),
             freeze=_flag("BATMAN_FREEZE"),
             thinking=e("BATMAN_THINKING", cls.thinking),
+            patrol=_flag("BATMAN_PATROL", "1"),
             llm_timeout_s=float(e("BATMAN_LLM_TIMEOUT_S", cls.llm_timeout_s)),
             deploy_dir=e("BATMAN_DEPLOY_DIR", cls.deploy_dir),
             trace_dir=e("BATMAN_TRACE_DIR", cls.trace_dir),

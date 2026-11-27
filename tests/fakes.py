@@ -71,7 +71,10 @@ class FakeInfra:
     def wait_healthy(self, s, timeout_s=25):
         return {"healthy": self.running[s], "waited_s": 1, "state": self.state(s)}
 
-    def synthetic_check(self):
+    def http_get(self, url, params=None, raw=False, timeout=3.0):
+        return {"status": 200}
+
+    def synthetic_check(self, n=None):
         ok = self.verify and self.running["shop"] and self.running["postgres"]
         return {"passed": ok, "runs": [{"run": i, "ok": ok} for i in range(3)]}
 

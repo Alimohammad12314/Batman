@@ -253,9 +253,12 @@ class Batman:
         self.open: dict[str, Incident] = {}  # by service
         self.tasks: dict[str, asyncio.Task] = {}
         self.responders: dict[str, Responder] = {}
+        self.with_human: set[tuple[str, str]] = set()  # alerts Batman escalated; not reopened until they clear
         self.history: deque[Incident] = deque(maxlen=200)
         self.last_restart: dict[str, float] = {}
         self.stopped = False
+        self.started = time.time()
+        self.patrol_state: dict = {"health": {}, "fails": 0, "orders_ok": None, "last_order": None, "holding": None}
 
     def prior_fixes(self, service: str, alertname: str, action: str) -> int:
         """How often this exact action already 'fixed' this alert recently. Different fixes are not flapping."""
@@ -279,13 +282,17 @@ class Batman:
         fp = alert.get("fingerprint") or hashlib.sha256(json.dumps(labels, sort_keys=True).encode()).hexdigest()[:16]
         self.intake.emit("page_in", service=service, alertname=alertname, fingerprint=fp)
 
+        key = (fp, str(alert.get("startsAt", "")))
+        if key in self.with_human:  # Alertmanager re-sends a firing alert; the human already has this one
+            self.intake.emit("already_with_human", service=service, alertname=alertname, fingerprint=fp)
+            return {"status": "already_with_human"}
         if service in self.open:
             inc = self.open[service]
             inc.duplicates += 1
             self.responders[inc.id].trace.emit("duplicate_page", alertname=alertname, fingerprint=fp)
             return {"status": "attached", "incident": inc.id}
 
-        inc = Incident(id=f"{time.strftime('%Y%m%d-%H%M%S', time.gmtime())}-{service or 'unknown'}-{os.urandom(2).hex()}",
+        inc = Incident(id=f"{time.strftime('%Y%m%dT%H%M%S', time.gmtime())}-{service or 'unknown'}-{os.urandom(2).hex()}",
                        service=service,
                        alertname=alertname, summary=summary, starts_at=str(alert.get("startsAt", "")), fingerprint=fp)
         r_trace = Trace(self.cfg.trace_dir, inc.id, self.bus)
@@ -321,6 +328,12 @@ class Batman:
         return {"status": "acknowledged", "incident": inc.id}
 
     def closed(self, inc: Incident) -> None:
+        if inc.status in ("escalated", "killed"):  # a human owns it now: no re-paging the same failure
+            self.with_human.add((inc.fingerprint, inc.starts_at))
+            self.patrol_state["with_human"] = True
+        if inc.status == "resolved":  # its verification orders just passed; from here on, prove the fix holds
+            self.patrol_state.update(orders_ok=True, last_order=time.time(), fails=0,
+                                     holding={"incident": inc.id, "alertname": inc.alertname, "since": time.time(), "orders_ok": 0})
         self.open.pop(inc.service, None)
         self.tasks.pop(inc.id, None)
         self.responders.pop(inc.id, None)
@@ -341,11 +354,93 @@ class Batman:
         self.intake.emit("resumed")
         return {"stopped": False}
 
+    async def patrol(self) -> None:
+        """Batman's own night patrol, independent of Alertmanager. Every tick: read-only health of each
+        service and upstream. Every few ticks: one real test order. Two failed orders in a row with no open
+        case and Batman pages itself. After a fix it keeps counting passing orders: proof the fix holds."""
+        tick = 0
+        while True:
+            try:
+                await self.patrol_once(tick)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # patrol must never take Batman down
+                self.patrol_state["error"] = repr(e)[:200]
+            tick += 1
+            await asyncio.sleep(self.cfg.patrol_interval_s)
+
+    async def patrol_once(self, tick: int) -> None:
+        p = self.patrol_state
+        services = await asyncio.to_thread(self.infra.services)
+        health = {}
+        for name, meta in services.items():
+            st = await asyncio.to_thread(self.infra.state, name)
+            ok = st["running"]
+            if ok and meta.get("health_url"):
+                ok = (await asyncio.to_thread(self.infra.http_get, meta["health_url"], None, False, 2.0)).get("status") == 200
+            health[name] = {"ok": ok, "status": st["status"], "depends_on": meta["depends_on"], "upstreams": meta["upstreams"]}
+        for up, url in self.cfg.upstreams.items():
+            h = await asyncio.to_thread(self.infra.http_get, f"{url}/health", None, False, 2.0)
+            health[up] = {"ok": h.get("status") == 200, "status": str(h.get("status", "unreachable")), "external": True}
+        p.update(health=health, last=time.time(), error=None)
+        if self.cfg.patrol and not self.stopped and "shop" in services and tick % self.cfg.patrol_order_every == 0:
+            res = await asyncio.to_thread(self.infra.synthetic_check, 1)
+            p.update(orders_ok=res["passed"], last_order=time.time(), fails=0 if res["passed"] else p["fails"] + 1)
+            if res["passed"]:
+                p["with_human"] = False
+            hold = p.get("holding")
+            if hold and res["passed"]:
+                hold["orders_ok"] += 1
+            if not res["passed"] and "shop" not in self.open and p["fails"] >= 2 and not p.get("with_human"):
+                p["fails"] = 0
+                regressed = hold and time.time() - hold["since"] < self.cfg.holding_window_s
+                summary = "Batman's own patrol: real test orders are failing"
+                if regressed:
+                    summary += f" again, {round((time.time() - hold['since']) / 60, 1)} min after Batman fixed {hold['alertname']} (regression)"
+                p["holding"] = None
+                await self.page({"status": "firing", "labels": {"alertname": "TestOrdersFailing", "service": "shop", "source": "batman-patrol"},
+                                 "annotations": {"summary": summary}, "startsAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                 "fingerprint": f"patrol-shop-{int(time.time())}"})
+        self.bus.publish({"kind": "patrol", "incident": "patrol", "t": 0, "ts": time.time(), **self.patrol_view()})
+
+    def patrol_view(self) -> dict:
+        p = self.patrol_state
+        return {"health": p["health"], "orders_ok": p["orders_ok"], "last_order": p["last_order"], "holding": p["holding"],
+                "patrol_on": self.cfg.patrol and not self.stopped, "with_human": p.get("with_human", False), "error": p.get("error")}
+
+    def shift(self) -> dict:
+        h = list(self.history)
+        resolved = [i for i in h if i.status == "resolved"]
+        ttr = sorted(i.closed - i.opened for i in resolved if i.closed)
+        return {"since": self.started, "cases": len(h) + len(self.open), "fixed_alone": len(resolved),
+                "humans_woken": sum(1 for i in h if i.status == "escalated"), "stopped_by_operator": sum(1 for i in h if i.status == "killed"),
+                "median_fix_s": round(ttr[len(ttr) // 2], 1) if ttr else None, "cost_usd": round(sum(i.cost_usd for i in h), 4)}
+
+    async def handoff(self) -> dict:
+        """The morning handoff: one email that tells the human what happened on the night shift."""
+        s = self.shift()
+        hours = round((time.time() - s["since"]) / 3600, 1)
+        lines = [f"Batman's shift report: {hours} h on watch.", "",
+                 f"Cases: {s['cases']} | fixed alone, nobody woken: {s['fixed_alone']} | humans woken: {s['humans_woken']} | "
+                 f"stopped by operator: {s['stopped_by_operator']}",
+                 f"Median time to a verified fix: {s['median_fix_s'] or '-'} s | model cost: ${s['cost_usd']}", ""]
+        for i in self.history:
+            lines.append(f"- {time.strftime('%H:%M', time.gmtime(i.opened))} UTC {i.alertname} on {i.service}: {i.status.upper()}"
+                         + (f" ({', '.join(i.tried)})" if i.tried else "") + f" -> traces/{i.id}.jsonl")
+        if self.patrol_state.get("holding"):
+            hd = self.patrol_state["holding"]
+            lines += ["", f"Last fix is holding: {hd['orders_ok']} real test orders have passed since it."]
+        lines += ["", f"Dashboard: {self.cfg.dashboard_url}"]
+        res = await asyncio.to_thread(self.notifier.send, f"handoff:{len(self.history)}:{int(time.time() // 60)}",
+                                      f"[Batman] Morning handoff: {s['fixed_alone']} fixed, {s['humans_woken']} needed you", "\n".join(lines))
+        self.intake.emit("handoff", **res)
+        return {**res, "shift": s}
+
     def snapshot(self) -> dict:
         traces = sorted((f[:-6] for f in os.listdir(self.cfg.trace_dir) if f.endswith(".jsonl") and f != "intake.jsonl"),
                         reverse=True)[:50] if os.path.isdir(self.cfg.trace_dir) else []
         return {"kind": "snapshot", "stopped": self.stopped, "model": f"{self.cfg.provider}/{self.cfg.model}", "dry_run": self.cfg.dry_run,
                 "open": [i.view() for i in self.open.values()], "recent": [i.view() for i in list(self.history)[-20:]],
-                "traces": traces,
+                "traces": traces, "patrol": self.patrol_view(), "shift": self.shift(),
                 "budget": {"actions": self.cfg.max_actions, "steps": self.cfg.max_steps,
                            "seconds": self.cfg.max_seconds, "cost_usd": self.cfg.max_cost_usd}}

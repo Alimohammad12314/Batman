@@ -60,6 +60,7 @@ def main() -> None:
     sub.add_parser("stop", help="kill switch: cancel every running incident now")
     sub.add_parser("resume", help="take pages again after a stop")
     sub.add_parser("status", help="print the current state")
+    sub.add_parser("handoff", help="email the morning shift report to the on-call engineer")
     rp = sub.add_parser("replay", help="replay an incident from its trace, offline")
     rp.add_argument("trace")
     rp.add_argument("--speed", type=float, default=0, help="0 = print at once, 1 = real time, 10 = 10x")
@@ -77,7 +78,10 @@ def main() -> None:
         sys.exit(await_incident(a.since, a.timeout))
     else:
         try:
-            r = httpx.post(f"{API}/{a.cmd}", timeout=30) if a.cmd in ("stop", "resume") else httpx.get(f"{API}/api/state", timeout=10)
+            if a.cmd == "handoff":
+                r = httpx.post(f"{API}/api/handoff", timeout=30)
+            else:
+                r = httpx.post(f"{API}/{a.cmd}", timeout=30) if a.cmd in ("stop", "resume") else httpx.get(f"{API}/api/state", timeout=10)
         except httpx.HTTPError as e:
             sys.exit(f"cannot reach Batman at {API}: {e}")
         print(json.dumps(r.json(), indent=2))

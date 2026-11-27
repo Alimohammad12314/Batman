@@ -137,3 +137,9 @@
 {"ts": 1795815530.175, "t": 62.91, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
 {"ts": 1795815569.132, "t": 38.62, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
 {"ts": 1795815588.491, "t": 57.98, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795815919.367, "t": 330.53, "seq": 1, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795815999.13, "t": 29.64, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795816099.135, "t": 35.39, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795816124.111, "t": 60.36, "seq": 2, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "TestOrdersFailing", "fingerprint": "patrol-shop-1795816124"}
+{"ts": 1795816125.077, "t": 61.33, "seq": 3, "incident": "intake", "kind": "handoff", "sent": true, "to": "oncall@batman.local", "scrubbed_canaries": []}
+{"ts": 1795816184.422, "t": 120.67, "seq": 4, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "TestOrdersFailing", "fingerprint": "patrol-shop-1795816184"}

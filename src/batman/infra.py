@@ -110,9 +110,9 @@ class Infra:
         return {"upstream": name, "dns": dns, "health": self.http_get(f"{url}/health"),
                 "status_page": self.http_get(f"{url}/status")}
 
-    def synthetic_check(self) -> dict:
+    def synthetic_check(self, n: int | None = None) -> dict:
         runs = []
-        for i in range(self.cfg.verify_runs):
+        for i in range(n or self.cfg.verify_runs):
             if i:
                 time.sleep(self.cfg.verify_interval_s)
             run = {"run": i + 1}

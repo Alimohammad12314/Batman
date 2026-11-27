@@ -113,7 +113,7 @@ def test_kill_switch_cancels_mid_run(tmp_path):
         res = await b.page(ALERT)
         await asyncio.sleep(0.05)
         out = await b.stop()
-        later = await b.page(ALERT)
+        later = await b.page({**ALERT, "fingerprint": "new-alert"})
         return res, out, later
     res, out, later = asyncio.run(go())
     trace = [json.loads(x) for x in (tmp_path / f"{res['incident']}.jsonl").read_text().splitlines()]
@@ -169,3 +169,64 @@ def test_hung_model_call_is_cut_off_and_fails_closed(tmp_path):
     res = asyncio.run(go())
     trace = [json.loads(x) for x in (tmp_path / f"{res['incident']}.jsonl").read_text().splitlines()]
     assert "fail_closed" in kinds(trace) and kinds(trace)[-2] == "escalated" and infra.calls == []
+
+
+def _patrol_batman(tmp_path, infra, steps=()):
+    return Batman(Config(trace_dir=str(tmp_path), runbook_dir=str(tmp_path), patrol_order_every=1), infra=infra,
+                  llm=ScriptedLLM([[tool_use("escalate_to_human", reason="x", diagnosis="", tried="", recommended_next="")]] * 3),
+                  notifier=FakeNotifier())
+
+
+def test_patrol_pages_itself_after_two_failed_test_orders(tmp_path):
+    infra = FakeInfra(verify=False)
+    b = _patrol_batman(tmp_path, infra)
+
+    async def go():
+        await b.patrol_once(0)
+        assert not b.open and not b.history  # one failure is not enough
+        await b.patrol_once(1)
+        await asyncio.gather(*b.tasks.values())
+    asyncio.run(go())
+    inc = b.history[-1]
+    assert inc.alertname == "TestOrdersFailing" and "patrol" in inc.summary
+    assert b.patrol_state["health"]["shop"]["ok"] is False and b.patrol_state["health"]["postgres"]["ok"] is True
+
+
+def test_patrol_labels_a_regression_after_a_recent_fix(tmp_path):
+    import time as _t
+    infra = FakeInfra(verify=False)
+    b = _patrol_batman(tmp_path, infra)
+    b.patrol_state["holding"] = {"incident": "x", "alertname": "ShopDown", "since": _t.time() - 120, "orders_ok": 5}
+
+    async def go():
+        await b.patrol_once(0)
+        await b.patrol_once(1)
+        await asyncio.gather(*b.tasks.values())
+    asyncio.run(go())
+    assert "regression" in b.history[-1].summary and "ShopDown" in b.history[-1].summary
+
+
+def test_patrol_places_no_orders_while_stopped(tmp_path):
+    infra = FakeInfra(verify=False)
+    b = _patrol_batman(tmp_path, infra)
+    b.stopped = True
+    asyncio.run(b.patrol_once(0))
+    asyncio.run(b.patrol_once(1))
+    assert b.patrol_state["last_order"] is None and not b.history
+
+
+def test_escalated_problem_is_not_re_paged(tmp_path):
+    infra = FakeInfra(verify=False)
+    b = _patrol_batman(tmp_path, infra)
+
+    async def go():
+        await b.page(ALERT)                      # scripted model escalates it
+        await asyncio.gather(*b.tasks.values())
+        again = await b.page(ALERT)              # Alertmanager re-sends the same firing alert
+        for t in range(6):                       # patrol keeps seeing failed test orders
+            await b.patrol_once(t)
+            await asyncio.gather(*b.tasks.values())
+        return again
+    again = asyncio.run(go())
+    assert again["status"] == "already_with_human"
+    assert len(b.history) == 1  # no new case, no model calls, while the human owns it

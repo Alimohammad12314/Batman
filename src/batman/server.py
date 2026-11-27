@@ -21,7 +21,9 @@ batman: Batman | None = None
 async def lifespan(app):
     global batman
     batman = Batman(Config.from_env())
+    patrol = asyncio.create_task(batman.patrol())
     yield
+    patrol.cancel()
     await batman.stop()
 
 
@@ -69,6 +71,11 @@ async def stop():
 @app.post("/resume")
 async def resume():
     return batman.resume()
+
+
+@app.post("/api/handoff")
+async def handoff():
+    return await batman.handoff()
 
 
 @app.get("/api/state")
