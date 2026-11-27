@@ -7,7 +7,7 @@ import json
 import os
 from dataclasses import dataclass
 
-DEFAULT_MODEL = {"anthropic": "claude-haiku-5-5", "gemini": "gemini-3.6-flash"}
+DEFAULT_MODEL = {"anthropic": "claude-haiku-5-5", "gemini": "gemini-3.5-flash-lite"}
 KEY_ENV = {"anthropic": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"), "gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
 
 # USD per million tokens (input, output) at paid list prices. Gemini's free tier costs $0; the meter

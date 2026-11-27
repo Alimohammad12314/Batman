@@ -10,3 +10,8 @@
 {"ts": 1795809754.133, "t": 317.81, "seq": 3, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
 {"ts": 1795810544.915, "t": 1108.59, "seq": 4, "incident": "intake", "kind": "stopped", "cancelled": 1}
 {"ts": 1795810545.042, "t": 1108.72, "seq": 5, "incident": "intake", "kind": "resumed"}
+{"ts": 1795810578.164, "t": 1141.84, "seq": 6, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795810599.136, "t": 20.45, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795810682.512, "t": 103.83, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795810719.143, "t": 36.19, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795810803.25, "t": 120.3, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}

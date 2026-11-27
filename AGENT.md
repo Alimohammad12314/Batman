@@ -6,9 +6,9 @@ Developer Workflow: on-call first response.
 ## Models
 | Use | Model | Why |
 |---|---|---|
-| Default with a Gemini key | `gemini-3.6-flash` (Google, Interactions API, `store=False`) | Free tier: judges can run it at no cost |
+| Default with a Gemini key | `gemini-3.5-flash-lite` (Google, Interactions API, `store=False`) | Free tier: judges can run it at no cost |
 | Default with an Anthropic key | `claude-haiku-5-5` | Cheap paid option |
-| Optional | `gemini-3.8-flash` (was overloaded on Nov 28), `gemini-3.5-flash-lite`, `claude-sonnet-5-5` via `BATMAN_MODEL` | |
+| Optional | `gemini-3.6-flash`, `gemini-3.8-flash`, `claude-sonnet-5-5` via `BATMAN_MODEL` | |
 
 ## Stack
 | Layer | Choice |

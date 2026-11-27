@@ -20,7 +20,7 @@ Prometheus alert ─▶ Alertmanager ─▶ POST /page ─▶ Batman ACKs (ms) �
 |---|---|
 | Docker | Docker Desktop (macOS Intel/Apple Silicon, Windows + WSL2), or Docker Engine 24+ / colima, with Compose v2. All images are multi-arch |
 | Free resources | about 2 GB RAM and 2 GB disk |
-| API key | **One** of: a free Gemini key from aistudio.google.com (`GEMINI_API_KEY`, default model `gemini-3.6-flash`, free tier works) or an Anthropic key (`ANTHROPIC_API_KEY`, any paid tier, default `claude-haiku-5-5`). Batman picks whichever is set |
+| API key | **One** of: a free Gemini key from aistudio.google.com (`GEMINI_API_KEY`, default model `gemini-3.5-flash-lite`, free tier works) or an Anthropic key (`ANTHROPIC_API_KEY`, any paid tier, default `claude-haiku-5-5`). Batman picks whichever is set |
 | Cost per test incident | *Measured per run and shown on the dashboard. Real numbers go here after the live runs.* Hard cap per incident: `BATMAN_MAX_COST_USD` (default $0.50) |
 | No other installs | Python, the sandbox app, monitoring and mail all run in Docker |
 
@@ -87,5 +87,5 @@ Unit tests (no Docker or key needed): `python -m venv .venv && .venv/bin/pip ins
 - It never runs shell commands or writes to the database. It cannot fix data corruption; it escalates.
 - Paging uses Alertmanager's webhook. PagerDuty/Opsgenie are not wired up. If the mail server is down, the escalation is recorded in the trace but nobody is mailed.
 - Restart history and the flap counter live in memory: restarting Batman resets them.
-- On Gemini's free tier, Google may use the prompts to improve its products. Batman only sends sandbox data. Free-tier rate limits can slow a run; Batman waits and retries on 429 before failing closed.
+- On Gemini's free tier, Google may use the prompts to improve its products. Batman only sends sandbox data. Free-tier quotas are small and per model: on Nov 28 `gemini-3.6-flash` allowed only 20 requests a day (one incident uses 5 to 8), and `gemini-3.8-flash` was overloaded. When a quota runs out mid-incident Batman fails closed and pages the human (see the traces). The default, `gemini-3.5-flash-lite`, resolved the poisoned-config scenario in 15.6 s.
 - See [SAFETY.md](SAFETY.md) for known gaps, [AGENT.md](AGENT.md) for architecture.

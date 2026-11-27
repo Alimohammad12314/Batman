@@ -144,7 +144,7 @@ def test_provider_auto_picks_the_key_that_is_set(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     c = Config.from_env()
-    assert (c.provider, c.model) == ("gemini", "gemini-3.6-flash")
+    assert (c.provider, c.model) == ("gemini", "gemini-3.5-flash-lite")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "y")
     assert Config.from_env().provider == "anthropic"
 
