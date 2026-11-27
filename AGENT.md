@@ -6,13 +6,14 @@ Developer Workflow: on-call first response.
 ## Models
 | Use | Model | Why |
 |---|---|---|
-| Default | `claude-haiku-5-5` | Cheap enough for judges to run many incidents |
-| Optional | `claude-sonnet-5-5` (set `BATMAN_MODEL`) | Harder multi-cause incidents |
+| Default with a Gemini key | `gemini-3.6-flash` (Google, Interactions API, `store=False`) | Free tier: judges can run it at no cost |
+| Default with an Anthropic key | `claude-haiku-5-5` | Cheap paid option |
+| Optional | `gemini-3.8-flash` (was overloaded on Nov 28), `gemini-3.5-flash-lite`, `claude-sonnet-5-5` via `BATMAN_MODEL` | |
 
 ## Stack
 | Layer | Choice |
 |---|---|
-| Agent | Python 3.12, Anthropic Python SDK (`anthropic` 2.x), a hand-written tool-use loop ([agent.py](src/batman/agent.py)) |
+| Agent | Python 3.12, a hand-written tool-use loop ([agent.py](src/batman/agent.py)) over a provider-neutral chat ([llm.py](src/batman/llm.py)): `google-genai` 3.x or `anthropic` 2.x |
 | Web | FastAPI + uvicorn: Alertmanager webhook `POST /page`, SSE dashboard, `POST /stop` |
 | Docker | `docker` SDK through `wollomatic/socket-proxy` (per-endpoint regex allowlist) |
 | Sandbox | FastAPI shop + Postgres 16, a mock payment provider, simulated traffic ([sandbox/](sandbox/)) |

@@ -90,20 +90,35 @@ def tool_use(name, **args):
 
 
 class ScriptedLLM:
-    """Returns one scripted response per step, recording what it was sent."""
+    """Returns one scripted turn per step through the same Chat interface the real providers use."""
 
     def __init__(self, steps, fail_at=None):
         self.steps, self.fail_at, self.sent = list(steps), fail_at, []
 
-    async def step(self, system, tools, messages):
-        from batman.llm import LLMUnavailable
-        self.sent.append(messages[-1])
-        if self.fail_at is not None and len(self.sent) - 1 == self.fail_at:
+    def chat(self, system, tools, briefing):
+        return ScriptedChat(self)
+
+
+class ScriptedChat:
+    def __init__(self, llm):
+        self.llm = llm
+
+    async def step(self):
+        from batman.llm import Call, LLMUnavailable, Turn
+        self.llm.sent.append("step")
+        if self.llm.fail_at is not None and len(self.llm.sent) - 1 == self.llm.fail_at:
             raise LLMUnavailable("model API unreachable: APITimeoutError")
-        blocks = self.steps.pop(0)
-        stop = "tool_use" if any(b.type == "tool_use" for b in blocks) else "end_turn"
-        return NS(content=blocks, stop_reason=stop), {"model": "fake", "input_tokens": 100, "output_tokens": 20,
-                                                      "cache_read_tokens": 0, "cost_usd": 0.0001, "prompt_sha": "x"}
+        blocks = self.llm.steps.pop(0)
+        calls = [Call(b.id, b.name, b.input) for b in blocks if b.type == "tool_use"]
+        return Turn([], calls, "tool_use" if calls else "end_turn",
+                    {"model": "fake", "input_tokens": 100, "output_tokens": 20, "cache_read_tokens": 0,
+                     "cost_usd": 0.0001, "prompt_sha": "x"})
+
+    def add_results(self, results):
+        pass
+
+    def add_user(self, text):
+        pass
 
 
 class FakeNotifier:

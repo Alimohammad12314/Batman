@@ -99,8 +99,11 @@ def test_duplicate_pages_attach_to_the_open_incident(tmp_path):
 
 def test_kill_switch_cancels_mid_run(tmp_path):
     class SlowLLM(ScriptedLLM):
-        async def step(self, *a):
-            await asyncio.sleep(10)
+        def chat(self, *a):
+            class Slow:
+                async def step(self):
+                    await asyncio.sleep(10)
+            return Slow()
 
     infra = FakeInfra()
     b = Batman(Config(trace_dir=str(tmp_path), runbook_dir=str(tmp_path)), infra=infra, llm=SlowLLM([]), notifier=FakeNotifier())
@@ -121,3 +124,26 @@ def test_notifier_only_ever_mails_oncall():
     msg, hits = Notifier(Config()).build("subject AGW-CANARY-0000", "api_key=sk-ant-abcdefghijkl")
     assert msg["To"] == "oncall@batman.local" and hits == ["AGW-CANARY-0000"]
     assert "sk-ant-abcdefghijkl" not in msg.get_content()
+
+
+def test_gemini_schema_drops_claude_only_keywords():
+    from batman.llm import gemini_schema
+    from batman.tools import definitions
+    from batman.agent import Incident
+    inc = Incident(id="t", service="shop", alertname="a", summary="", starts_at="", fingerprint="f",
+                   scope={"shop"}, known_services={"shop", "postgres"})
+    for t in definitions(inc, Config(runbook_dir="/nonexistent")):
+        text = json.dumps(gemini_schema(t["input_schema"]))
+        assert "additionalProperties" not in text and "strict" not in text
+    logs = next(t for t in definitions(inc, Config(runbook_dir="/nonexistent")) if t["name"] == "get_logs")
+    assert "enum" not in gemini_schema(logs["input_schema"])["properties"]["lines"]
+
+
+def test_provider_auto_picks_the_key_that_is_set(monkeypatch):
+    for k in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "BATMAN_PROVIDER", "BATMAN_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    c = Config.from_env()
+    assert (c.provider, c.model) == ("gemini", "gemini-3.6-flash")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "y")
+    assert Config.from_env().provider == "anthropic"

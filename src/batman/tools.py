@@ -103,8 +103,12 @@ async def execute(name: str, args: dict, r) -> Outcome:
             h["http_health"]["body"], findings = untrusted(f"health:{svc}", h["http_health"]["body"])
         return Outcome(json.dumps(h, indent=1), findings=findings, summary=f"{svc} {h['status']}, restarts={h['restart_count']}, http={h.get('http_health', {}).get('status', h.get('http_health', {}).get('error', 'n/a'))}")
     if name == "get_logs":
-        raw = await _read(infra.logs, svc, int(args.get("lines", 100)))
-        return _wrap(f"logs:{svc}", compact_logs(raw, int(args.get("lines", 100))), f"{len(raw.splitlines())} lines from {svc}")
+        try:
+            lines = min(max(int(args.get("lines", 100)), 20), 200)  # never trust the model's number
+        except (TypeError, ValueError):
+            lines = 100
+        raw = await _read(infra.logs, svc, lines)
+        return _wrap(f"logs:{svc}", compact_logs(raw, lines), f"{len(raw.splitlines())} lines from {svc}")
     if name == "get_stats":
         out = {"scrape_up": await _read(infra.prom_query, f'up{{job="{svc}"}}')}
         if svc == "shop":

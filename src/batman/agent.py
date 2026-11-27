@@ -141,40 +141,36 @@ class Responder:
 
     async def loop(self) -> None:
         inc, cfg = self.inc, self.cfg
-        defs = tools.definitions(inc, cfg)
-        messages = [{"role": "user", "content": self.briefing()}]
+        chat = self.llm.chat(SYSTEM, tools.definitions(inc, cfg), self.briefing())
         nudged = False
         while True:
             why = self.over_budget()
             if why:
                 return await self.escalate_by_code("budget", why)
             inc.steps += 1
-            resp, usage = await self.llm.step(SYSTEM, defs, messages)
-            inc.cost_usd += usage["cost_usd"]
-            self.trace.emit("model_call", step=inc.steps, stop_reason=resp.stop_reason,
-                            total_cost_usd=round(inc.cost_usd, 6), **usage)
-            for b in resp.content:
-                if b.type == "text" and b.text.strip():
-                    self.trace.emit("thought", text=b.text.strip())
-            if resp.stop_reason == "refusal":
+            turn = await chat.step()
+            inc.cost_usd += turn.usage["cost_usd"]
+            self.trace.emit("model_call", step=inc.steps, stop_reason=turn.stop,
+                            total_cost_usd=round(inc.cost_usd, 6), **turn.usage)
+            for text in turn.texts:
+                self.trace.emit("thought", text=text)
+            if turn.stop == "refusal":
                 return await self.escalate_by_code("model_refused", "The model declined to continue.")
-            messages.append({"role": "assistant", "content": resp.content})
-            uses = [b for b in resp.content if b.type == "tool_use"] if resp.stop_reason == "tool_use" else []
-            if not uses:
+            if not turn.calls:
                 if nudged:
                     return await self.escalate_by_code("no_decision", "The model stopped without resolving or escalating.")
                 nudged = True
-                messages.append({"role": "user", "content": "Continue. Finish with resolve_incident or escalate_to_human."})
+                chat.add_user("Continue. Finish with resolve_incident or escalate_to_human.")
                 continue
             results = []
-            for u in uses:
-                out = await self.call(u.name, u.input)
+            for c in turn.calls:
+                out = await self.call(c.name, c.args)
                 if out.terminal:
                     return await self.finish(*out.terminal)
                 if out.final_deny:
                     return await self.escalate_by_code("policy", out.text)
-                results.append({"type": "tool_result", "tool_use_id": u.id, "content": out.text, "is_error": out.is_error})
-            messages.append({"role": "user", "content": results})
+                results.append((c, out.text, out.is_error))
+            chat.add_results(results)
 
     def briefing(self) -> str:
         inc, cfg = self.inc, self.cfg
@@ -331,7 +327,7 @@ class Batman:
     def snapshot(self) -> dict:
         traces = sorted((f[:-6] for f in os.listdir(self.cfg.trace_dir) if f.endswith(".jsonl") and f != "intake.jsonl"),
                         reverse=True)[:50] if os.path.isdir(self.cfg.trace_dir) else []
-        return {"kind": "snapshot", "stopped": self.stopped, "model": self.cfg.model, "dry_run": self.cfg.dry_run,
+        return {"kind": "snapshot", "stopped": self.stopped, "model": f"{self.cfg.provider}/{self.cfg.model}", "dry_run": self.cfg.dry_run,
                 "open": [i.view() for i in self.open.values()], "recent": [i.view() for i in list(self.history)[-20:]],
                 "traces": traces,
                 "budget": {"actions": self.cfg.max_actions, "steps": self.cfg.max_steps,

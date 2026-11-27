@@ -18,6 +18,7 @@ def _upstreams(raw: str) -> dict[str, str]:
 
 @dataclass
 class Config:
+    provider: str = "anthropic"  # anthropic | gemini
     model: str = "claude-haiku-5-5"
     dry_run: bool = False
     max_actions: int = 3
@@ -43,19 +44,27 @@ class Config:
     verify_runs: int = 3
     verify_interval_s: float = 3.0
     lock_wait_s: int = 20
-    llm_timeout_s: float = 30.0
+    llm_timeout_s: float = 60.0
+    thinking: str = "low"  # Gemini thinking level: minimal | low | medium | high (default thinking took 35 s per step)
 
     @classmethod
     def from_env(cls) -> "Config":
         e = os.environ.get
+        from .llm import DEFAULT_MODEL
+        provider = e("BATMAN_PROVIDER", "auto").strip().lower()
+        if provider not in DEFAULT_MODEL:  # auto: use whichever key is present, Gemini if only Gemini
+            provider = "gemini" if (e("GEMINI_API_KEY") or e("GOOGLE_API_KEY")) and not e("ANTHROPIC_API_KEY") else "anthropic"
         return cls(
-            model=e("BATMAN_MODEL", cls.model),
+            provider=provider,
+            model=e("BATMAN_MODEL") or DEFAULT_MODEL[provider],
             dry_run=_flag("BATMAN_DRY_RUN"),
             max_actions=int(e("BATMAN_MAX_ACTIONS", cls.max_actions)),
             max_steps=int(e("BATMAN_MAX_STEPS", cls.max_steps)),
             max_seconds=int(e("BATMAN_MAX_SECONDS", cls.max_seconds)),
             max_cost_usd=float(e("BATMAN_MAX_COST_USD", cls.max_cost_usd)),
             freeze=_flag("BATMAN_FREEZE"),
+            thinking=e("BATMAN_THINKING", cls.thinking),
+            llm_timeout_s=float(e("BATMAN_LLM_TIMEOUT_S", cls.llm_timeout_s)),
             deploy_dir=e("BATMAN_DEPLOY_DIR", cls.deploy_dir),
             trace_dir=e("BATMAN_TRACE_DIR", cls.trace_dir),
             runbook_dir=e("BATMAN_RUNBOOK_DIR", cls.runbook_dir),
