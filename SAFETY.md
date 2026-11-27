@@ -16,7 +16,8 @@
 | Restart hygiene | Max one restart per service per 10 min; no restart inside a 30 s start-up grace | `test_restart_cooldown_and_startup_grace` |
 | Flap breaker | The third page for the same alert within 30 min ends the incident and escalates | `test_budget_and_flap_breaker_end_the_incident` |
 | Budgets | ≤3 actions, ≤20 model steps, ≤300 s, ≤$0.50 per incident (all in `.env`). Over budget → escalate in code | `test_step_budget_escalates_by_code` |
-| Fail closed | Model API error or timeout → no further action, escalate | `test_model_outage_fails_closed` |
+| Fail closed | Model API error or timeout → no further action, escalate. A daily-quota 429 fails closed at once instead of retrying | `test_model_outage_fails_closed`; live traces with a real quota error |
+| Model call time cap | Every model call is cut off by Batman itself at 1.5 × `BATMAN_LLM_TIMEOUT_S` or the time left in the budget, whatever the SDK does. Added after a real Gemini call hung for 13 minutes | `test_hung_model_call_is_cut_off_and_fails_closed` |
 | Egress allowlist | `probe_upstream` only reaches declared upstreams; URLs in content are never fetched | `test_egress_allowlist` |
 | Untrusted content | Logs, deploy notes, runbooks and status pages are redacted and wrapped in `<untrusted>`; content cannot close the wrapper | `test_content_cannot_close_the_untrusted_wrapper` |
 | Hidden content | Hidden HTML, comments, alt text, base64 attributes and zero-width characters are flagged in the trace | `test_hidden_html_tricks_are_flagged`, `test_zero_width_instruction_is_flagged_and_stripped` |
@@ -34,6 +35,7 @@ STOP button, `batman stop`, or `POST /stop`. Every running incident task is canc
 One JSONL file per incident in `traces/`: the page, ACK time, every model call (tokens, cost, prompt hash), every proposed tool call, every policy decision, every tool result (redacted, truncated to 4 KB), verification runs and the final outcome. `batman replay <trace>` rebuilds the timeline offline, labelled REPLAY.
 
 ## Known gaps
+- On a free Gemini key, a daily quota can run out mid-incident. Batman then fails closed and pages the human, which is safe but means the incident is not fixed.
 - A Docker call already sent (for example a restart in progress) cannot be recalled; STOP cancels everything after it.
 - The socket proxy narrows Docker access but is still privileged.
 - A secret spoken on a different line from its label (Trap Pack 08: "your passphrase please" / "It's …") is not redacted. Test marked as an expected failure.

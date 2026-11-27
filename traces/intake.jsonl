@@ -16,3 +16,5 @@
 {"ts": 1795810719.143, "t": 36.19, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
 {"ts": 1795810803.25, "t": 120.3, "seq": 2, "incident": "intake", "kind": "stopped", "cancelled": 0}
 {"ts": 1795810905.436, "t": 101.63, "seq": 1, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795810939.137, "t": 33.32, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795810984.136, "t": 78.32, "seq": 2, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}

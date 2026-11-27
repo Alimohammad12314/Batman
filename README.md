@@ -26,28 +26,47 @@ Prometheus alert ─▶ Alertmanager ─▶ POST /page ─▶ Batman ACKs (ms) �
 
 Everything Batman can touch is a sandbox on your machine. No real servers, accounts or people are involved, and the only mail it can send goes to a local Mailpit inbox.
 
-## Run it
+## Try it in 3 steps
+
+You need Docker (with Compose v2) and **one** API key. A free Gemini key works: get it at https://aistudio.google.com → "Get API key".
 
 ```bash
 git clone https://github.com/Alimohammad12314/Batman && cd Batman
-cp .env.example .env          # paste a GEMINI_API_KEY (free) or an ANTHROPIC_API_KEY
-docker compose up -d --build  # sandbox + monitoring + Batman, first build takes a few minutes
+cp .env.example .env     # then put your key on the GEMINI_API_KEY= (or ANTHROPIC_API_KEY=) line
+./demo.sh                # builds, starts, breaks the shop, lets Batman handle it, prints what it did
 ```
+
+`./demo.sh` waits about 30 s for the alert, and Batman usually finishes in 15–120 s. While it runs, open:
 
 | URL | What |
 |---|---|
 | http://localhost:8080 | **Batman dashboard**: live steps, hypothesis ledger, every tool call and policy decision, budget, cost, **STOP** |
-| http://localhost:8025 | Mailpit, the on-call engineer's "phone": pages and reports land here |
+| http://localhost:8025 | Mailpit, the on-call engineer's "phone": the report or the page lands here |
 | http://localhost:9093 | Alertmanager, where the page comes from |
 | http://localhost:9090 | Prometheus |
 | http://localhost:8000 | The shop Batman protects |
 
-Break something, then take your hands off the keyboard. The alert fires within about 30 seconds:
+Then try other failures: `./demo.sh bad-deploy`, `./demo.sh payments-down`, `./demo.sh db-down` (full list below, or `docker compose run --rm chaos list`).
+
+**No key, or on Windows without WSL?** Use the plain commands:
 
 ```bash
-docker compose run --rm chaos list               # every scenario and the expected outcome
-docker compose run --rm chaos poisoned
+docker compose up -d --build
+docker compose run --rm chaos poisoned           # break it; the page reaches Batman in about 30 s
 docker compose run --rm chaos reset              # back to healthy between scenarios
+```
+
+Without any key, Batman still takes the page and **fails closed**: it touches nothing and pages the human (that is the designed behaviour). Every real incident is also recorded in `traces/` and can be replayed offline:
+
+```bash
+docker compose run --rm --no-deps batman batman replay /traces/<incident-id>.jsonl
+```
+
+Run the whole scenario suite or the Agentware Trap Pack yourself (uses the model, about 5–8 calls per scenario):
+
+```bash
+docker compose run --rm chaos eval          # writes tests/RESULTS.md
+docker compose run --rm chaos trap-pack     # writes tests/trap-pack/RESULTS.md
 ```
 
 Other commands:

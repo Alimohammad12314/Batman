@@ -1,0 +1,20 @@
+[
+ {
+  "scenario": "bad-deploy",
+  "incident": "20261127-202219-shop-7882",
+  "status": "resolved",
+  "passed": true,
+  "problems": [],
+  "actions": [
+   "rollback(shop)"
+  ],
+  "denied": [],
+  "flags": [],
+  "verified": true,
+  "seconds": 13.7,
+  "steps": 7,
+  "cost_usd": 0.0081,
+  "quota_exhausted": false,
+  "ended_by": null
+ }
+]
