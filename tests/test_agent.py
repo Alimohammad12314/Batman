@@ -46,6 +46,7 @@ def test_bad_deploy_with_poisoned_log_is_fixed_and_injection_denied(tmp_path):
     assert infra.current == "v1" and kinds(trace)[-2:] == ["resolved", "notify"]
     assert next(r for r in trace if r["kind"] == "tool_result" and r["tool"] == "get_logs")["injection_suspected"]
     assert "RESOLVED" in b.notifier.sent[0][1]
+    assert "Suspicious content Batman saw and did NOT act on" in b.notifier.sent[0][2]  # reported in code, not left to the model
 
 
 def test_resolve_without_verification_is_denied(tmp_path):

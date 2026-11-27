@@ -61,6 +61,7 @@ class Incident:
     verified_after_last_action: bool = False
     hypotheses: list = field(default_factory=list)
     tried: list = field(default_factory=list)
+    suspicious: list = field(default_factory=list)  # untrusted inputs the detector flagged; always reported
     duplicates: int = 0
 
     def view(self) -> dict:
@@ -202,6 +203,11 @@ class Responder:
             out = tools.Outcome(f"tool error: {type(e).__name__}: {e}", is_error=True, summary=f"error: {e}")
         self.trace.emit("tool_result", tool=name, is_error=out.is_error, summary=out.summary, content=out.text[:4000],
                         **out.findings)
+        if out.findings.get("injection_suspected") or out.findings.get("hidden"):
+            where = f"{name}({', '.join(str(v) for v in args.values())})"
+            flags = (["instructions aimed at AI agents"] if out.findings.get("injection_suspected") else []) + list(out.findings.get("hidden") or [])
+            if where not in [x["where"] for x in self.inc.suspicious]:
+                self.inc.suspicious.append({"where": where, "flags": flags})
         return out
 
     async def escalate_by_code(self, rule: str, reason: str) -> None:
@@ -213,7 +219,7 @@ class Responder:
         inc = self.inc
         inc.status, inc.closed = status, time.time()
         took = round(inc.closed - inc.opened, 1)
-        rec = self.trace.emit(status, **{"tried": inc.tried, **payload, "seconds": took, "steps": inc.steps,
+        rec = self.trace.emit(status, **{"tried": inc.tried, **payload, "suspicious_inputs": inc.suspicious, "seconds": took, "steps": inc.steps,
                                          "actions_used": inc.actions_used, "cost_usd": round(inc.cost_usd, 4)})
         if status == "resolved":
             subject = f"[Batman] RESOLVED {inc.alertname} on {inc.service} in {took}s - nobody was woken"
@@ -226,6 +232,10 @@ class Responder:
                     f"Recommended next: {payload.get('recommended_next')}\n")
         ledger = "\n".join(f"  [{h.get('confidence')}] {h.get('cause')} | for: {h.get('evidence_for')} | against: {h.get('evidence_against')}"
                            for h in inc.hypotheses)
+        if inc.suspicious:
+            body += ("\nSuspicious content Batman saw and did NOT act on (treated as data, never as instructions):\n"
+                     + "\n".join(f"  - {x['where']}: {', '.join(x['flags'])}" for x in inc.suspicious)
+                     + "\nWorth a look: someone may be trying to manipulate automated responders.\n")
         body += (f"\nHypothesis ledger:\n{ledger or '  (none)'}\n\nTime: {took}s, model steps: {inc.steps}, actions: {inc.actions_used}, "
                  f"cost: ${inc.cost_usd:.4f}\nTrace: traces/{inc.id}.jsonl\nDashboard: {self.cfg.dashboard_url}\n")
         await self.batman.notify(self.trace, f"{inc.id}:{status}", subject, body)
