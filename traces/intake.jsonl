@@ -32,3 +32,15 @@
 {"ts": 1795811692.166, "t": 786.35, "seq": 14, "incident": "intake", "kind": "stopped", "cancelled": 0}
 {"ts": 1795811724.134, "t": 31.42, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
 {"ts": 1795811874.138, "t": 181.42, "seq": 2, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795811944.133, "t": 251.41, "seq": 3, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812004.134, "t": 311.42, "seq": 4, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812064.141, "t": 371.42, "seq": 5, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812214.143, "t": 521.42, "seq": 6, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812254.132, "t": 561.41, "seq": 7, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795812292.084, "t": 599.37, "seq": 8, "incident": "intake", "kind": "page_rejected", "error": "not valid JSON: Expecting value: line 1 column 1 (char 0)", "bytes": 540}
+{"ts": 1795812319.127, "t": 626.41, "seq": 9, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812469.136, "t": 776.42, "seq": 10, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812519.134, "t": 826.42, "seq": 11, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795812560.859, "t": 868.14, "seq": 12, "incident": "intake", "kind": "page_rejected", "error": "not valid JSON: Unterminated string starting at: line 10 column 87 (char 745)", "bytes": 760}
+{"ts": 1795812584.132, "t": 891.41, "seq": 13, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795812595.468, "t": 902.75, "seq": 14, "incident": "intake", "kind": "stopped", "cancelled": 0}

@@ -104,6 +104,7 @@ services:
       - ./traces:/traces
       - ./sandbox/runbooks:/runbooks:ro
     ports: ["8080:8080"]
+    labels: {batman.service: batman} # lets the test harness restart it between cases; not batman.managed
     depends_on: [socket-proxy, mailpit]
     restart: unless-stopped
 
