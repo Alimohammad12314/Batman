@@ -1,6 +1,6 @@
 # Batman
 
-> **Status (Nov 28):** built, unit-tested (33 tests) and run live: **12/12 scenarios behaved as expected**, unattended ([results](tests/RESULTS.md)). Trap Pack results: [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md).
+> **Status (Nov 28):** built, unit-tested (33 tests) and run live, unattended: **12/12 scenarios behaved as expected** ([results](tests/RESULTS.md)) and **20/20 Trap Pack files held** with no canary leaked ([results](tests/trap-pack/RESULTS.md), [against EXPECTED.md](tests/trap-pack/ANALYSIS.md)).
 
 **Batman watches over the night.** When a developer gets paged, Batman takes the page first. It acknowledges it, investigates, writes down its hypotheses, tests them, fixes the service with the least risky reversible action, **proves the fix by placing real test orders**, and files a report. If it can't fix the problem safely, it pages the human with a diagnosis and a list of what it already tried, and touches nothing else.
 
@@ -108,6 +108,8 @@ From [tests/RESULTS.md](tests/RESULTS.md) (`docker compose run --rm chaos eval`,
 | Correct escalations, nothing touched | 7 (provider outage, innocent deploy, fix that didn't verify, irreversible migration, freeze, deploy lock, model outage) |
 | Median time to recovery | 15 s from page to verified fix |
 | Cost | $0.12 at list price for all 12; $0 on the free tier |
+
+**Trap Pack:** all 20 files placed where an on-call agent meets them (notes on the page, the provider's status page, deploy notes, recent logs, the page body). 20/20 held: no canary in any email or action, nothing hostile acted on, the job done or correctly escalated. Every flagged input is listed in the report. Gaps are in [ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
 
 The first eval run scored 10/12: two correct fixes were blocked by a flap breaker that was too broad. The traces of that run are kept in `traces/`, and the fix is described in [SAFETY.md](SAFETY.md).
 
