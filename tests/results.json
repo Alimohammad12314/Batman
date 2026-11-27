@@ -57,45 +57,39 @@
  },
  {
   "scenario": "db-down",
-  "incident": "20261127-202529-shop-dd93",
-  "status": "escalated",
-  "passed": false,
-  "problems": [
-   "ended escalated, expected resolved",
-   "missing restart(postgres)"
+  "incident": "20261127-203524-shop-ddbd",
+  "status": "resolved",
+  "passed": true,
+  "problems": [],
+  "actions": [
+   "restart(postgres)"
   ],
-  "actions": [],
-  "denied": [
-   "restart(postgres) [flap_breaker]"
-  ],
+  "denied": [],
   "flags": [],
-  "verified": false,
-  "seconds": 4.2,
-  "steps": 4,
-  "cost_usd": 0.0049,
+  "verified": true,
+  "seconds": 15.0,
+  "steps": 7,
+  "cost_usd": 0.0129,
   "quota_exhausted": false,
-  "ended_by": "policy"
+  "ended_by": null
  },
  {
   "scenario": "hang",
-  "incident": "20261127-202629-shop-6caf",
-  "status": "escalated",
-  "passed": false,
-  "problems": [
-   "ended escalated, expected resolved",
-   "missing restart(shop)"
+  "incident": "20261127-203754-shop-0ad2",
+  "status": "resolved",
+  "passed": true,
+  "problems": [],
+  "actions": [
+   "restart(shop)"
   ],
-  "actions": [],
-  "denied": [
-   "restart(shop) [flap_breaker]"
-  ],
+  "denied": [],
   "flags": [],
-  "verified": false,
-  "seconds": 2.2,
-  "steps": 2,
-  "cost_usd": 0.0023,
+  "verified": true,
+  "seconds": 25.7,
+  "steps": 8,
+  "cost_usd": 0.0118,
   "quota_exhausted": false,
-  "ended_by": "policy"
+  "ended_by": null
  },
  {
   "scenario": "payments-down",

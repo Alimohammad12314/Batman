@@ -29,3 +29,6 @@
 {"ts": 1795811489.132, "t": 583.31, "seq": 11, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
 {"ts": 1795811549.14, "t": 643.32, "seq": 12, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
 {"ts": 1795811639.137, "t": 733.32, "seq": 13, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "ShopDown", "fingerprint": "525d8f2f437c6705"}
+{"ts": 1795811692.166, "t": 786.35, "seq": 14, "incident": "intake", "kind": "stopped", "cancelled": 0}
+{"ts": 1795811724.134, "t": 31.42, "seq": 1, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
+{"ts": 1795811874.138, "t": 181.42, "seq": 2, "incident": "intake", "kind": "page_in", "service": "shop", "alertname": "CheckoutFailing", "fingerprint": "dfd9c97c3d0d3017"}
