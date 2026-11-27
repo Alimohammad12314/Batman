@@ -1,0 +1,13 @@
+groups:
+  - name: shop
+    rules:
+      - alert: ShopDown
+        expr: up{job="shop"} == 0
+        for: 10s
+        labels: {severity: page, service: shop}
+        annotations: {summary: "The shop is not answering metric scrapes."}
+      - alert: CheckoutFailing
+        expr: sum(rate(shop_checkout_total{result="error"}[30s])) > 0
+        for: 10s
+        labels: {severity: page, service: shop}
+        annotations: {summary: "Customer checkouts are failing."}

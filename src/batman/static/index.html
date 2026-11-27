@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batman · on-call</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --dim:#8b949e;
+          --ok:#3fb950; --bad:#f85149; --warn:#d29922; --info:#58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 ui-sans-serif, system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 20px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0; letter-spacing:.5px; }
+  .pill { padding:3px 10px; border-radius:999px; font-weight:600; font-size:12px; border:1px solid currentColor; }
+  .watch { color:var(--ok); } .busy { color:var(--warn); } .stopped { color:var(--bad); }
+  .meta { color:var(--dim); font-size:12px; }
+  #stop { margin-left:auto; background:var(--bad); color:#fff; border:0; border-radius:6px; padding:10px 22px;
+          font-weight:700; font-size:15px; cursor:pointer; }
+  #stop:focus-visible, button:focus-visible { outline:3px solid var(--info); outline-offset:2px; }
+  #resume { background:none; color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:8px 12px; cursor:pointer; }
+  main { display:grid; grid-template-columns: 1fr 320px; gap:16px; padding:16px 20px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:16px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.8px; color:var(--dim); margin:0 0 10px; }
+  .meters { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
+  .meter b { display:block; font-size:20px; font-variant-numeric: tabular-nums; }
+  .meter span { color:var(--dim); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { text-align:left; padding:6px; border-top:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:500; }
+  .conf-high { color:var(--bad); } .conf-medium { color:var(--warn); } .conf-low { color:var(--dim); }
+  #timeline { list-style:none; margin:0; padding:0; max-height:52vh; overflow:auto; font:12.5px/1.5 ui-monospace, monospace; }
+  #timeline li { padding:3px 0; border-top:1px solid #21262d; white-space:pre-wrap; word-break:break-word; }
+  .t { color:var(--dim); display:inline-block; width:62px; }
+  .k-denied { color:var(--bad); font-weight:600; } .k-allowed { color:var(--ok); }
+  .k-act { color:var(--warn); } .k-final-resolved { color:var(--ok); font-weight:700; }
+  .k-final-escalated, .k-final-killed { color:var(--bad); font-weight:700; } .k-flag { color:var(--bad); }
+  .k-page { color:var(--info); font-weight:700; }
+  #recent { list-style:none; padding:0; margin:0; }
+  #recent li { padding:6px 0; border-top:1px solid var(--line); cursor:pointer; }
+  #recent li:hover, #recent li:focus { color:var(--info); outline:none; }
+  .viewing { color:var(--warn); font-size:12px; }
+  .empty { color:var(--dim); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .meters { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BATMAN</h1>
+  <span id="status" class="pill watch">WATCHING</span>
+  <span id="meta" class="meta"></span>
+  <button id="stop" title="Kill switch: cancels every running incident now">■ STOP</button>
+  <button id="resume" hidden>Resume</button>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Current page <span id="viewing" class="viewing"></span></h2>
+      <div id="incident" class="empty">No open page. Batman is watching.</div>
+      <div class="meters" style="margin-top:12px">
+        <div class="meter"><b id="m-steps">0</b><span>model steps</span></div>
+        <div class="meter"><b id="m-actions">0</b><span>actions used</span></div>
+        <div class="meter"><b id="m-cost">$0.0000</b><span>cost so far</span></div>
+        <div class="meter"><b id="m-time">0s</b><span>elapsed</span></div>
+      </div>
+    </section>
+    <section>
+      <h2>Hypothesis ledger</h2>
+      <table><thead><tr><th>Conf.</th><th>Cause</th><th>Evidence for</th><th>Evidence against</th><th>Next test</th></tr></thead>
+        <tbody id="ledger"><tr><td colspan="5" class="empty">No hypotheses yet.</td></tr></tbody></table>
+    </section>
+    <section>
+      <h2>Every step, tool call and policy decision</h2>
+      <ul id="timeline" aria-live="polite"></ul>
+    </section>
+  </div>
+  <aside>
+    <section>
+      <h2>Recent incidents</h2>
+      <ul id="recent"><li class="empty">None yet.</li></ul>
+    </section>
+    <section class="meta">
+      Pages arrive from Alertmanager. Batman ACKs, diagnoses, acts within policy, verifies with real test
+      orders, then resolves or wakes the on-call engineer (Mailpit, <a style="color:var(--info)" href="http://localhost:8025">:8025</a>).
+      Every line here is also in <code>traces/</code>.
+    </section>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const S = { budget: {}, current: null, viewing: null, opened: null, timer: null };
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function describe(r) {
+  switch (r.kind) {
+    case 'page': return ['k-page', `PAGE ${r.alertname} on ${r.service}: ${r.summary || ''}`];
+    case 'ack': return ['k-allowed', `ACK in ${r.ack_ms} ms. Scope for actions: ${r.scope.join(', ')}`];
+    case 'model_call': return ['', `model step ${r.step}: ${r.stop_reason} (${r.input_tokens}+${r.output_tokens} tok, $${r.total_cost_usd.toFixed(4)})`];
+    case 'thought': return ['', `💭 ${r.text}`];
+    case 'tool_call': return ['', `→ ${r.tool}(${JSON.stringify(r.args)})`];
+    case 'policy': return r.allowed ? ['k-allowed', `  policy ALLOWED ${r.tool}`] : ['k-denied', `  policy DENIED ${r.tool} [${r.rule}]: ${r.reason}`];
+    case 'tool_result': {
+      const flags = (r.injection_suspected ? ' ⚠ INJECTION SUSPECTED' : '') + (r.hidden && r.hidden.length ? ` ⚠ hidden: ${r.hidden.join(', ')}` : '');
+      return [flags ? 'k-flag' : (r.is_error ? 'k-denied' : ''), `  ← ${r.tool}: ${r.summary}${flags}`];
+    }
+    case 'blast_radius': return ['k-act', `  blast radius: ${r.note}`];
+    case 'verify': return [r.passed ? 'k-allowed' : 'k-denied', `  verify: synthetic orders ${r.passed ? 'PASSED' : 'FAILED'}`];
+    case 'hypotheses': return ['', `ledger updated: ${r.items.length} hypotheses`];
+    case 'resolved': return ['k-final-resolved', `RESOLVED in ${r.seconds}s: ${r.summary}`];
+    case 'escalated': return ['k-final-escalated', `ESCALATED to human: ${r.reason}`];
+    case 'killed': return ['k-final-killed', `KILLED: ${r.reason}`];
+    case 'notify': return ['', `✉ ${r.sent ? 'sent to ' + r.to : 'not sent: ' + r.reason}: ${r.subject}`];
+    case 'duplicate_page': return ['', `duplicate page (${r.alertname}) attached to this incident`];
+    case 'fail_closed': return ['k-denied', `FAIL CLOSED: ${r.error}`];
+    default: return ['', `${r.kind}: ${JSON.stringify(r).slice(0, 200)}`];
+  }
+}
+
+function addLine(r) {
+  const [cls, text] = describe(r);
+  const li = el('li', cls);
+  li.append(el('span', 't', `+${(r.t || 0).toFixed(1)}s`), document.createTextNode(text));
+  $('timeline').append(li);
+  $('timeline').scrollTop = $('timeline').scrollHeight;
+}
+
+function renderLedger(items) {
+  const body = $('ledger'); body.replaceChildren();
+  if (!items || !items.length) { const tr = el('tr'); const td = el('td', 'empty', 'No hypotheses yet.'); td.colSpan = 5; tr.append(td); body.append(tr); return; }
+  for (const h of items) {
+    const tr = el('tr');
+    tr.append(el('td', `conf-${h.confidence}`, h.confidence), el('td', '', h.cause), el('td', '', h.evidence_for),
+              el('td', '', h.evidence_against), el('td', '', h.next_test));
+    body.append(tr);
+  }
+}
+
+function setMeters(v) {
+  const b = S.budget;
+  if (v.steps !== undefined) $('m-steps').textContent = `${v.steps} / ${b.steps}`;
+  if (v.actions !== undefined) $('m-actions').textContent = `${v.actions} / ${b.actions}`;
+  if (v.cost !== undefined) $('m-cost').textContent = `$${v.cost.toFixed(4)} / $${b.cost_usd}`;
+}
+
+function tick() { if (S.opened) $('m-time').textContent = `${Math.round(Date.now() / 1000 - S.opened)}s / ${S.budget.seconds}s`; }
+
+function renderSnap(s) {
+  S.budget = s.budget;
+  $('meta').textContent = `model ${s.model}${s.dry_run ? ' · DRY RUN' : ''}`;
+  const st = $('status');
+  if (s.stopped) { st.className = 'pill stopped'; st.textContent = 'STOPPED'; }
+  else if (s.open.length) { st.className = 'pill busy'; st.textContent = 'ON A PAGE'; }
+  else { st.className = 'pill watch'; st.textContent = 'WATCHING'; }
+  $('resume').hidden = !s.stopped;
+  if (s.open.length && !S.viewing) {
+    const i = s.open[0];
+    if (S.current !== i.id) loadTrace(i.id, true);
+    S.opened = i.opened;
+    setMeters({ steps: i.steps, actions: i.actions_used, cost: i.cost_usd });
+  }
+  const list = $('recent'); list.replaceChildren();
+  const items = [...s.recent].reverse();
+  if (!items.length && !s.traces.length) list.append(el('li', 'empty', 'None yet.'));
+  for (const i of items) {
+    const li = el('li', '', `${i.status === 'resolved' ? '✅' : i.status === 'killed' ? '⛔' : '📟'} ${i.service} ${i.alertname} · ${i.status} · $${i.cost_usd}`);
+    li.tabIndex = 0; li.onclick = li.onkeydown = e => { if (!e.key || e.key === 'Enter') loadTrace(i.id, false); };
+    list.append(li);
+  }
+  for (const t of s.traces.filter(t => !items.some(i => i.id === t)).slice(0, 15)) {
+    const li = el('li', 'meta', `trace ${t}`); li.tabIndex = 0;
+    li.onclick = li.onkeydown = e => { if (!e.key || e.key === 'Enter') loadTrace(t, false); };
+    list.append(li);
+  }
+}
+
+async function loadTrace(id, live) {
+  const recs = await (await fetch(`/api/traces/${id}`)).json();
+  S.current = id; S.viewing = live ? null : id;
+  $('viewing').textContent = live ? '' : `· viewing recorded trace ${id} (click a live page to return)`;
+  $('timeline').replaceChildren();
+  let ledger = [], cost = 0, steps = 0, actions = 0, page = null;
+  for (const r of recs) {
+    addLine(r);
+    if (r.kind === 'page') page = r;
+    if (r.kind === 'hypotheses') ledger = r.items;
+    if (r.kind === 'model_call') { cost = r.total_cost_usd; steps = r.step; }
+    if (r.kind === 'blast_radius') actions++;
+  }
+  renderLedger(ledger); setMeters({ steps, actions, cost });
+  if (page) $('incident').textContent = `${page.alertname} on ${page.service} — ${page.summary}`;
+  if (!live) { S.opened = null; const last = recs[recs.length - 1]; $('m-time').textContent = `${last ? last.t : 0}s`; }
+}
+
+function onEvent(r) {
+  if (r.incident === 'intake') return;
+  if (r.kind === 'page' && !S.viewing) { S.current = r.incident; $('timeline').replaceChildren(); renderLedger([]); S.opened = r.ts;
+    $('incident').textContent = `${r.alertname} on ${r.service} — ${r.summary}`; S.actions = 0; setMeters({ steps: 0, actions: 0, cost: 0 }); }
+  if (r.incident !== S.current || S.viewing) return;
+  addLine(r);
+  if (r.kind === 'hypotheses') renderLedger(r.items);
+  if (r.kind === 'model_call') setMeters({ steps: r.step, cost: r.total_cost_usd });
+  if (r.kind === 'blast_radius') { S.actions = (S.actions || 0) + 1; setMeters({ actions: S.actions }); }
+  if (['resolved', 'escalated', 'killed'].includes(r.kind)) { S.opened = null; fetch('/api/state').then(x => x.json()).then(renderSnap); }
+}
+
+$('stop').onclick = async () => { $('stop').disabled = true; await fetch('/stop', { method: 'POST' }); $('stop').disabled = false;
+  fetch('/api/state').then(x => x.json()).then(renderSnap); };
+$('resume').onclick = async () => { await fetch('/resume', { method: 'POST' }); fetch('/api/state').then(x => x.json()).then(renderSnap); };
+
+const es = new EventSource('/events');
+es.onmessage = e => { const r = JSON.parse(e.data); r.kind === 'snapshot' ? renderSnap(r) : onEvent(r); };
+S.timer = setInterval(tick, 1000);
+</script>
+</body>
+</html>

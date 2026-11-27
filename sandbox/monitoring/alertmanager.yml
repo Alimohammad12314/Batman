@@ -1,0 +1,11 @@
+route:
+  receiver: batman
+  group_by: [alertname, service]
+  group_wait: 5s
+  group_interval: 30s
+  repeat_interval: 2m
+receivers:
+  - name: batman
+    webhook_configs:
+      - url: http://batman:8080/page
+        send_resolved: false

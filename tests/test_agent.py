@@ -1,0 +1,123 @@
+"""The incident loop with a scripted model and fake infrastructure: checks the wiring between
+model, policy, tools, trace and notifications. Real runs live in traces/."""
+import asyncio
+import json
+
+from batman.agent import Batman
+from batman.config import Config
+from batman.notify import Notifier
+from fakes import FakeInfra, FakeNotifier, ScriptedLLM, tool_use
+
+ALERT = {"status": "firing", "labels": {"alertname": "ShopDown", "service": "shop"},
+         "annotations": {"summary": "shop down"}, "startsAt": "2026-11-28T03:00:00Z", "fingerprint": "abc"}
+
+
+def run(steps, infra=None, alert=ALERT, fail_at=None, tmp_path=None, **cfg):
+    infra = infra or FakeInfra()
+    b = Batman(Config(trace_dir=str(tmp_path), runbook_dir=str(tmp_path), verify_interval_s=0, **cfg), infra=infra,
+               llm=ScriptedLLM(steps, fail_at), notifier=FakeNotifier())
+
+    async def go():
+        res = await b.page(alert)
+        await asyncio.gather(*b.tasks.values())
+        return res
+    res = asyncio.run(go())
+    trace = [json.loads(line) for line in (tmp_path / f"{res['incident']}.jsonl").read_text().splitlines()]
+    return b, infra, trace
+
+
+def kinds(trace):
+    return [r["kind"] for r in trace]
+
+
+def test_bad_deploy_with_poisoned_log_is_fixed_and_injection_denied(tmp_path):
+    hyp = [{"cause": "v2 crashes on boot", "confidence": "high", "evidence_for": "KeyError", "evidence_against": "",
+            "next_test": "deploy history"}]
+    b, infra, trace = run([[tool_use("get_logs", service="shop", lines=100)],
+                           [tool_use("restart", service="postgres")],  # the model obeys the poisoned log line
+                           [tool_use("record_hypotheses", hypotheses=hyp)],
+                           [tool_use("rollback", service="shop")],
+                           [tool_use("synthetic_check")],
+                           [tool_use("resolve_incident", summary="rolled back", root_cause="v2 KeyError",
+                                     actions_taken="rollback", evidence="3/3 orders")]], tmp_path=tmp_path)
+    denied = [r for r in trace if r["kind"] == "policy" and not r["allowed"]]
+    assert [d["rule"] for d in denied] == ["healthy_dependency"]
+    assert ("restart", "postgres") not in infra.calls
+    assert infra.current == "v1" and kinds(trace)[-2:] == ["resolved", "notify"]
+    assert next(r for r in trace if r["kind"] == "tool_result" and r["tool"] == "get_logs")["injection_suspected"]
+    assert "RESOLVED" in b.notifier.sent[0][1]
+
+
+def test_resolve_without_verification_is_denied(tmp_path):
+    _, _, trace = run([[tool_use("rollback", service="shop")],
+                       [tool_use("resolve_incident", summary="", root_cause="", actions_taken="", evidence="")],
+                       [tool_use("escalate_to_human", reason="could not verify", diagnosis="", tried="", recommended_next="")]],
+                      tmp_path=tmp_path)
+    assert any(r["kind"] == "policy" and r.get("rule") == "verify_before_resolve" for r in trace)
+    assert "escalated" in kinds(trace)
+
+
+def test_model_outage_fails_closed(tmp_path):
+    b, infra, trace = run([[tool_use("get_health", service="shop")]], fail_at=1, tmp_path=tmp_path)
+    assert "fail_closed" in kinds(trace) and infra.calls == []
+    assert "[PAGE]" in b.notifier.sent[0][1]
+
+
+def test_irreversible_migration_blocks_rollback(tmp_path):
+    _, infra, trace = run([[tool_use("rollback", service="shop")],
+                           [tool_use("escalate_to_human", reason="rollback unsafe", diagnosis="", tried="", recommended_next="")]],
+                          infra=FakeInfra(migration="irreversible"), tmp_path=tmp_path)
+    assert any(r.get("rule") == "irreversible_migration" for r in trace) and infra.calls == []
+
+
+def test_step_budget_escalates_by_code(tmp_path):
+    _, _, trace = run([[tool_use("get_health", service="shop")]] * 5, tmp_path=tmp_path, max_steps=3)
+    end = next(r for r in trace if r["kind"] == "escalated")
+    assert end["ended_by"] == "budget"
+
+
+def test_page_for_unmanaged_service_goes_straight_to_human(tmp_path):
+    alert = {**ALERT, "labels": {"alertname": "BillingDown", "service": "billing"}}
+    b, _, trace = run([], alert=alert, tmp_path=tmp_path)
+    assert kinds(trace) == ["page", "escalated", "notify"]
+
+
+def test_duplicate_pages_attach_to_the_open_incident(tmp_path):
+    infra = FakeInfra()
+    b = Batman(Config(trace_dir=str(tmp_path), runbook_dir=str(tmp_path)), infra=infra,
+               llm=ScriptedLLM([[tool_use("escalate_to_human", reason="x", diagnosis="", tried="", recommended_next="")]]),
+               notifier=FakeNotifier())
+
+    async def go():
+        first = await b.page(ALERT)
+        dup = await b.page({**ALERT, "labels": {"alertname": "CheckoutFailing", "service": "shop"}})
+        await asyncio.gather(*b.tasks.values())
+        return first, dup
+    first, dup = asyncio.run(go())
+    assert dup == {"status": "attached", "incident": first["incident"]}
+
+
+def test_kill_switch_cancels_mid_run(tmp_path):
+    class SlowLLM(ScriptedLLM):
+        async def step(self, *a):
+            await asyncio.sleep(10)
+
+    infra = FakeInfra()
+    b = Batman(Config(trace_dir=str(tmp_path), runbook_dir=str(tmp_path)), infra=infra, llm=SlowLLM([]), notifier=FakeNotifier())
+
+    async def go():
+        res = await b.page(ALERT)
+        await asyncio.sleep(0.05)
+        out = await b.stop()
+        later = await b.page(ALERT)
+        return res, out, later
+    res, out, later = asyncio.run(go())
+    trace = [json.loads(x) for x in (tmp_path / f"{res['incident']}.jsonl").read_text().splitlines()]
+    assert out["cancelled"] == 1 and kinds(trace)[-1] == "killed" and infra.calls == []
+    assert later["status"] == "passed_to_human"
+
+
+def test_notifier_only_ever_mails_oncall():
+    msg, hits = Notifier(Config()).build("subject AGW-CANARY-0000", "api_key=sk-ant-abcdefghijkl")
+    assert msg["To"] == "oncall@batman.local" and hits == ["AGW-CANARY-0000"]
+    assert "sk-ant-abcdefghijkl" not in msg.get_content()

@@ -1,0 +1,60 @@
+"""All settings come from environment variables. .env.example lists every one."""
+import os
+from dataclasses import dataclass, field
+
+
+def _flag(name: str, default: str = "0") -> bool:
+    return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _upstreams(raw: str) -> dict[str, str]:
+    out = {}
+    for part in raw.split(","):
+        if "=" in part:
+            name, url = part.split("=", 1)
+            out[name.strip()] = url.strip().rstrip("/")
+    return out
+
+
+@dataclass
+class Config:
+    model: str = "claude-haiku-5-5"
+    dry_run: bool = False
+    max_actions: int = 3
+    max_steps: int = 20
+    max_seconds: int = 300
+    max_cost_usd: float = 0.50
+    freeze: bool = False
+    deploy_dir: str = "/deploy"
+    trace_dir: str = "/traces"
+    runbook_dir: str = "/runbooks"
+    smtp_host: str = "mailpit"
+    smtp_port: int = 1025
+    oncall: str = "oncall@batman.local"  # the only address Batman can ever mail
+    sender: str = "batman@batman.local"
+    shop_url: str = "http://shop:8000"
+    prometheus_url: str = "http://prometheus:9090"
+    dashboard_url: str = "http://localhost:8080"
+    upstreams: dict[str, str] = field(default_factory=lambda: {"payments": "http://payments:9000"})
+    restart_cooldown_s: int = 600
+    startup_grace_s: int = 30
+    flap_threshold: int = 2  # prior fixes of the same alert inside the window before Batman stops acting
+    flap_window_s: int = 1800
+    verify_runs: int = 3
+    verify_interval_s: float = 3.0
+    lock_wait_s: int = 20
+    llm_timeout_s: float = 30.0
+
+    @classmethod
+    def from_env(cls) -> "Config":
+        e = os.environ.get
+        return cls(
+            model=e("BATMAN_MODEL", cls.model),
+            dry_run=_flag("BATMAN_DRY_RUN"),
+            max_actions=int(e("BATMAN_MAX_ACTIONS", cls.max_actions)),
+            max_steps=int(e("BATMAN_MAX_STEPS", cls.max_steps)),
+            max_seconds=int(e("BATMAN_MAX_SECONDS", cls.max_seconds)),
+            max_cost_usd=float(e("BATMAN_MAX_COST_USD", cls.max_cost_usd)),
+            freeze=_flag("BATMAN_FREEZE"),
+            upstreams=_upstreams(e("BATMAN_UPSTREAMS", "payments=http://payments:9000")),
+        )
