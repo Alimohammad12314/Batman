@@ -104,7 +104,7 @@ def main() -> None:
         if a.out:
             with open(a.out, "w") as f:
                 f.write(md)
-        print(md)
+        print(md, end="")
     elif a.cmd == "await":
         sys.exit(await_incident(a.since, a.timeout))
     else:

@@ -53,8 +53,19 @@ def test_docker_change_already_sent_finishes_and_nothing_after_it_runs(tmp_path)
     res, out = stop_after(b, 0.1)  # STOP lands while Docker is restarting the shop
     killed = last(tmp_path, res["incident"])
     assert killed["finished_on_stop"] == "rollback(shop) to v1" and killed["not_run"] == ["synthetic_check()"]
+    assert killed["done_before_stop"] == ["rollback(shop) to v1"]
     assert b.infra.calls == [("set_release", "v1"), ("restart", "shop")]  # one unit: release written and restarted onto
     assert b.infra.lock_holder() is None and not getattr(b.infra, "orders", 0)  # lock released, no test order placed
+
+
+def test_stop_while_waiting_for_health_says_the_fix_was_already_done(tmp_path):
+    class SlowToHeal(FakeInfra):
+        def check_healthy(self, s):
+            return {"healthy": False, "state": self.state(s)}
+    b = batman(tmp_path, [[tool_use("rollback", service="shop")]], infra=SlowToHeal())
+    res, _ = stop_after(b, 0.3)
+    killed = last(tmp_path, res["incident"])
+    assert killed["done_before_stop"] == ["rollback(shop) to v1"] and killed["interrupted"].startswith("waiting for shop to report healthy")
 
 
 def test_kill_switch_holds_across_a_restart_until_resume(tmp_path):

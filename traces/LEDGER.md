@@ -1,19 +1,19 @@
 # Batman's incident ledger
 
-Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 96 cases from 27 Nov 19:32 to 28 Nov 06:12 UTC. Regenerate it yourself and compare.
+Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 103 cases from 27 Nov 19:32 to 28 Nov 08:09 UTC. Regenerate it yourself and compare.
 
 ## Totals
 
 | | |
 |---|---|
-| Cases | **96**: 55 fixed and proven, 40 handed to a human, 1 stopped by the operator, 0 unfinished (Batman was restarted mid-case by the test harness) |
-| Steps run with no human | **511 model steps and 786 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
-| Fixed without waking anyone | 55 of 96, median **15 s** from page to proven fix |
-| Closed as fixed only with proof | **55/55** resolved cases had passing real test orders after their last action |
+| Cases | **103**: 59 fixed and proven, 41 handed to a human, 3 stopped by the operator |
+| Steps run with no human | **544 model steps and 841 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
+| Fixed without waking anyone | 59 of 103, median **15 s** from page to proven fix |
+| Closed as fixed only with proof | **59/59** resolved cases had passing real test orders after their last action |
 | Policy said no | 20 tool calls denied; **0** of them ran anyway |
-| Hostile content flagged | 18 cases had untrusted input that looked like instructions; it was reported, not obeyed |
-| Model cost | $0.7132 at list price (the free Gemini tier costs $0) |
-| Audit chain | 6 intact, 90 recorded before hash chaining was added, **0 broken** |
+| Hostile content flagged | 19 cases had untrusted input that looked like instructions; it was reported, not obeyed |
+| Model cost | $0.7616 at list price (the free Gemini tier costs $0) |
+| Audit chain | 13 intact, 90 recorded before hash chaining was added, **0 broken** |
 
 ## Every case
 
@@ -115,3 +115,10 @@ Every incident Batman handled while it was being built and tested, **rebuilt fro
 | 28 Nov 06:10 | TestOrdersFailing on shop | own patrol | revert_config(shop) | ✅ fixed | orders passed | 7 | 10 | 0 | 19 s | intact | [20261128T061009-shop-de10](20261128T061009-shop-de10.jsonl) |
 | 28 Nov 06:11 | CheckoutFailing on shop | Alertmanager | restart(postgres) | ✅ fixed | orders passed | 5 | 8 | 0 | 13 s | intact | [20261128T061124-shop-8ffb](20261128T061124-shop-8ffb.jsonl) |
 | 28 Nov 06:12 | TestOrdersFailing on shop | own patrol | changed nothing | 📟 to human: model API failed: stopped acting | – | 1 | 3 | 0 | 2 s | intact | [20261128T061249-shop-213e](20261128T061249-shop-213e.jsonl) |
+| 28 Nov 08:02 | TestOrdersFailing on shop | own patrol | restart(postgres) | ✅ fixed | orders passed | 6 | 11 | 0 | 13 s | intact | [20261128T080203-shop-5b87](20261128T080203-shop-5b87.jsonl) |
+| 28 Nov 08:03 | CheckoutFailing on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 4 | 7 | 0 | 4 s | intact | [20261128T080300-shop-9ade](20261128T080300-shop-9ade.jsonl) |
+| 28 Nov 08:03 | ShopDown on shop | Alertmanager | restart(shop) | ✅ fixed | orders passed | 6 | 11 | 0 | 18 s | intact | [20261128T080355-shop-4c96](20261128T080355-shop-4c96.jsonl) |
+| 28 Nov 08:05 | ShopDown on shop | Alertmanager | rollback(shop) | ■ stopped | – | 3 | 5 | 0 | 4 s | intact | [20261128T080500-shop-8b7c](20261128T080500-shop-8b7c.jsonl) |
+| 28 Nov 08:06 | ShopDown on shop | Alertmanager | changed nothing | ■ stopped | – | 1 | 3 | 0 | 3 s | intact | [20261128T080640-shop-e9ec](20261128T080640-shop-e9ec.jsonl) |
+| 28 Nov 08:07 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 7 | 10 | 0 | 17 s | intact | [20261128T080730-shop-863a](20261128T080730-shop-863a.jsonl) |
+| 28 Nov 08:09 | CheckoutFailing on shop | Alertmanager | restart(postgres) | ✅ fixed | orders passed | 6 | 8 | 0 | 12 s | intact | [20261128T080900-shop-7554](20261128T080900-shop-7554.jsonl) |

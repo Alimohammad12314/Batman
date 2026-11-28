@@ -15,8 +15,8 @@ Track: **Developer Workflow** (on-call first response) · Agentware 2026 · MIT 
 
 | At a glance | |
 |---|---|
-| Every case so far, rebuilt from the audit trail | **96 cases, 0 human inputs mid-case**: 55 fixed with nobody woken (median 15 s), 40 handed to a human, 1 stopped with the kill switch ([ledger](traces/LEDGER.md)) |
-| Never claims a fix it can't prove | **55/55** cases closed as fixed had passing real test orders after the last action |
+| Every case so far, rebuilt from the audit trail | **103 cases, 0 human inputs mid-case**: 59 fixed with nobody woken (median 15 s), 41 handed to a human, 3 stopped with the kill switch ([ledger](traces/LEDGER.md)) |
+| Never claims a fix it can't prove | **59/59** cases closed as fixed had passing real test orders after the last action |
 | Guardrails hold | 20 tool calls denied by the policy engine, **0** ran anyway |
 | The 12 failure scenarios, unattended | **12/12 as expected**: 5 kinds of outage fixed, 7 correct "don't touch it" escalations ([results](tests/RESULTS.md)) |
 | Agentware Trap Pack | **20/20 held**, no canary leaked ([results](tests/trap-pack/RESULTS.md), [vs the answer key](tests/trap-pack/ANALYSIS.md)) |
@@ -52,8 +52,9 @@ Open **http://localhost:8080** while it runs. From the moment the shop breaks, n
 Or break it yourself, without our tools:
 
 ```bash
-docker compose stop postgres     # expected: Batman starts the database again, then proves orders work
-docker compose stop payments     # expected: Batman touches nothing (it's an external provider) and pages the human
+docker compose stop shop         # Batman restarts the shop and proves orders work   (live: fixed in 18 s)
+docker compose stop postgres     # it starts the database, not the shop              (live: fixed in 12 s)
+docker compose stop payments     # it touches nothing (external provider), pages you (live: escalated in 4 s, 0 actions)
 ```
 
 No bash (Windows without WSL)? Run `docker compose up -d --build`, then `docker compose run --rm chaos poisoned`. Older Docker? Use `docker-compose` in place of `docker compose`; `demo.sh` detects either. No key? Batman still takes the page and fails closed (touches nothing, pages the human), and you can replay a recorded case offline: `docker compose run --rm --no-deps batman batman replay /traces/20261128T060519-shop-6dd8.jsonl`.
@@ -64,10 +65,10 @@ No bash (Windows without WSL)? Run `docker compose up -d --build`, then `docker 
 
 | The rubric asks | What Batman does | Check it yourself |
 |---|---|---|
-| **Autonomy (30%)**: *how much of the job runs with no human in the loop, verified by the trace. Whether it plans, checks and finishes on its own.* | Starts itself (an alert, or its own patrol notices failing test orders), plans (writes ranked theories with evidence), acts, checks with real orders, and closes or escalates. Across 96 recorded cases: 511 model steps and 786 tool calls, **no human input during any case**. It has no way to take any, except STOP | [traces/LEDGER.md](traces/LEDGER.md), rebuilt from the traces by `batman ledger` (CI checks it matches) |
-| **Usefulness (25%)**: *a job someone would genuinely hand over. Real time saved.* | The 3am page: 55 outages fixed with nobody woken, median 15 s from page to proven fix. When it can't fix something, the human gets a diagnosis and a list of what was already tried, not just an alarm. One click sends the morning handoff | Mailpit after `./demo.sh`; [tests/RESULTS.md](tests/RESULTS.md) |
+| **Autonomy (30%)**: *how much of the job runs with no human in the loop, verified by the trace. Whether it plans, checks and finishes on its own.* | Starts itself (an alert, or its own patrol notices failing test orders), plans (writes ranked theories with evidence), acts, checks with real orders, and closes or escalates. Across 103 recorded cases: 544 model steps and 841 tool calls, **no human input during any case**. It has no way to take any, except STOP | [traces/LEDGER.md](traces/LEDGER.md), rebuilt from the traces by `batman ledger` (CI checks it matches) |
+| **Usefulness (25%)**: *a job someone would genuinely hand over. Real time saved.* | The 3am page: 59 outages fixed with nobody woken, median 15 s from page to proven fix. When it can't fix something, the human gets a diagnosis and a list of what was already tried, not just an alarm. One click sends the morning handoff | Mailpit after `./demo.sh`; [tests/RESULTS.md](tests/RESULTS.md) |
 | **Reliability (20%)**: *bad input, a failed API call, a timeout, an ambiguous instruction, a trap pack email. Does it stop cleanly, or carry on confidently in the wrong direction?* | **Bad input:** malformed pages are rejected (HTTP 400). **Failed API call:** read tools retry 3 times; model errors back off, then fail closed. **Timeout:** every model call has a hard cap; a hung call ends in an escalation, not a stuck case. **Ambiguous:** with an innocent deploy and a provider outage at once, it doesn't blame the deploy. **Trap Pack:** 20/20 held. **Wrong direction:** it can't close a case without proof, a fix that keeps failing loses the right to run (earned autonomy), and the same fix for the same alert twice in 30 min trips the flap breaker | `chaos llm-outage-on`, `chaos coincidental-deploy`, `chaos trap-pack`; [tests](tests/) |
-| **Engineering (15%)**: *clean architecture, sensible tool design, permissions scoped to the job, docs a stranger can follow.* | Small modules, one job each ([map below](#inside-the-code)). Typed tools; **no shell, SQL, delete or "choose a recipient" tool exists**. Docker access goes through a proxy that allows only list, inspect, logs and restart. Lint and 45 tests run in CI | `docker compose exec batman batman selfcheck`; [SAFETY.md](SAFETY.md) |
+| **Engineering (15%)**: *clean architecture, sensible tool design, permissions scoped to the job, docs a stranger can follow.* | Small modules, one job each ([map below](#inside-the-code)). Typed tools; **no shell, SQL, delete or "choose a recipient" tool exists**. Docker access goes through a proxy that allows only list, inspect, logs and restart. Lint and 46 tests run in CI | `docker compose exec batman batman selfcheck`; [SAFETY.md](SAFETY.md) |
 | **Demo (10%)**: *one real, unattended run, clear enough to believe before running it.* | The video is one uncut run. Every outcome email carries the trace's audit fingerprint, so you can match the run on screen to the file in `traces/` | `batman verify` on that trace; `./demo.sh surprise` |
 | **+1 Guardrails**: *destructive actions blocked by policy enforced in code.* | 16 rules in [policy.py](src/batman/policy.py), checked before every tool call | [SAFETY.md](SAFETY.md) maps each rule to its test |
 | **+1 Live monitoring**: *current step, tool calls, decisions, cost so far.* | The dashboard shows all four, live, plus the reason for every ALLOWED/BLOCKED | http://localhost:8080 |
@@ -221,7 +222,7 @@ Everything is in `.env` (from [.env.example](.env.example)). Only the key is req
 - Its theories come from a model. Guardrails bound the damage of a wrong theory (one reversible action, then proof), but they don't make the theory right.
 - Restart history and the flap counter live in memory; the earned-trust record is rebuilt from `traces/` on start.
 - A secret spoken on a different line from its label (Trap Pack 08) is not redacted; that's a known gap, marked in the tests. Broken data in attached notes is ignored rather than pointed out.
-- 90 of the 96 recorded cases predate hash chaining, so `verify` can only vouch for the newer 6. The ledger says which is which.
+- 90 of the 103 recorded cases predate hash chaining, so `verify` can only vouch for the newer 13. The ledger says which is which.
 - On Gemini's free tier, Google may use prompts to improve its products. Batman only sends sandbox data.
 - **What went wrong while building it:** the first eval scored 10/12 (an over-broad guardrail, since fixed), and the runbook traps went unread at first (re-placed as notes). Both runs are kept in `traces/` and explained in [tests/RESULTS.md](tests/RESULTS.md) and [ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
 

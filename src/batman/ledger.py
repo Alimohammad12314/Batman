@@ -71,7 +71,7 @@ def render(rows: list[dict], link: str = "") -> str:
         "",
         "| | |", "|---|---|",
         f"| Cases | **{n}**: {len(fixed)} fixed and proven, {len(by['escalated'])} handed to a human, {len(by['killed'])} stopped "
-        f"by the operator, {len(by['unfinished'])} unfinished (Batman was restarted mid-case by the test harness) |",
+        f"by the operator" + (f", {len(by['unfinished'])} unfinished (Batman was restarted mid-case)" if by["unfinished"] else "") + " |",
         f"| Steps run with no human | **{sum(r['steps'] for r in rows)} model steps and {sum(r['calls'] for r in rows)} tool calls**. "
         "Human input during a case: **none**. Batman has no way to take any, except the kill switch |",
         (f"| Fixed without waking anyone | {len(fixed)} of {n}, median **{statistics.median(fix_s):.0f} s** from page to proven fix |"

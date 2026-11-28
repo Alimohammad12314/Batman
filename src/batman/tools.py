@@ -245,6 +245,7 @@ async def _act(name: str, svc: str, r) -> Outcome:
             raise
         r.batman.last_restart[svc] = time.time()
         inc.tried.append(f"{name}({svc}){detail}")
+        r.doing = f"waiting for {svc} to report healthy after {name}{detail}"
         health = await _wait_healthy(infra, svc)
     finally:
         await asyncio.to_thread(infra.release_lock, holder)

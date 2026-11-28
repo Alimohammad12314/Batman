@@ -153,7 +153,7 @@ class Responder:
         self.killed = self.trace.emit(
             "killed", reason="operator pressed STOP", by=self.batman.stopped_by,
             stop_ms=round((time.perf_counter() - t0) * 1000) if t0 else None,
-            interrupted=self.doing, not_run=self.queued, finished_on_stop=self.finished_on_stop,
+            interrupted=self.doing, not_run=self.queued, finished_on_stop=self.finished_on_stop, done_before_stop=list(self.inc.tried),
             note=("cancelled mid-call; queued tool calls were never started"
                   + (f"; the Docker change {self.finished_on_stop} was already sent and was allowed to finish, "
                      "because stopping it halfway could leave the service down" if self.finished_on_stop else "")),

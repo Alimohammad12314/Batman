@@ -350,6 +350,8 @@ function apply(r) {   // one trace record -> board state
       const fast = r.stop_ms != null ? ` in ${r.stop_ms} ms` : "";
       S.outcome = "killed"; S.focus = null; stage("verdict", "blocked", `Stopped by the operator${fast}`);
       const parts = [`Stopped by the operator${fast}.`];
+      const before = (r.done_before_stop || []).filter(x => x !== r.finished_on_stop);
+      if (before.length) parts.push(`Already done before STOP: ${before.join(", ")}.`);
       if (r.interrupted) parts.push(`Cut off mid-step: ${r.interrupted}.`);
       if (r.finished_on_stop) parts.push(`${r.finished_on_stop} was already in Docker's hands, so it was allowed to finish.`);
       parts.push(r.not_run && r.not_run.length ? `Never started: ${r.not_run.join(", ")}.` : "Nothing else was queued.");

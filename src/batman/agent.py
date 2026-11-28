@@ -129,8 +129,8 @@ class Batman:
             t.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         ms = round((time.perf_counter() - self.stop_t0) * 1000)
-        cases = [{"incident": r.inc.id, "interrupted": r.killed.get("interrupted"), "not_run": r.killed.get("not_run"),
-                  "finished_on_stop": r.killed.get("finished_on_stop")} for r in responders if r.killed]
+        keys = ("interrupted", "not_run", "finished_on_stop", "done_before_stop")
+        cases = [{"incident": r.inc.id, **{k: r.killed.get(k) for k in keys}} for r in responders if r.killed]
         self.intake.emit("stopped", by=by, cancelled=len(tasks), stop_ms=ms, cases=cases)
         return {"stopped": True, "by": by, "cancelled": len(tasks), "stop_ms": ms, "cases": cases}
 
