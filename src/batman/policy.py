@@ -35,6 +35,7 @@ class Facts(Protocol):
     def current_migration(self, service: str) -> str | None: ...
     def config_differs(self, service: str) -> bool: ...
     def prior_fixes(self, service: str, alertname: str, action: str) -> int: ...
+    def track_record(self, action: str) -> dict | None: ...
 
 
 def check(tool: str, args: dict, inc, facts: Facts, cfg) -> Decision:
@@ -64,6 +65,10 @@ def check(tool: str, args: dict, inc, facts: Facts, cfg) -> Decision:
     if facts.prior_fixes(inc.service, inc.alertname, action) >= cfg.flap_threshold:
         return deny("flap_breaker", f"{action} already fixed {inc.alertname} {cfg.flap_threshold}+ times in the last "
                     f"{cfg.flap_window_s // 60} min and it keeps coming back; doing it again would only hide the cause", final=True)
+    rec = facts.track_record(action)
+    if rec and rec["attempts"] >= cfg.trust_min_attempts and rec["verified"] / rec["attempts"] < cfg.trust_min_rate:
+        return deny("track_record", f"{action} has verifiably fixed only {rec['verified']}/{rec['attempts']} past cases "
+                    f"(below {cfg.trust_min_rate:.0%}); Batman has not earned the right to do it alone, so a human decides")
     holder = facts.lock_holder()
     if holder and holder != f"batman:{inc.id}":
         return deny("change_lock", f"the change lock is held by {holder}: another change is in progress")

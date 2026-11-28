@@ -48,7 +48,9 @@ class Config:
     patrol: bool = True  # Batman's own checks: health every patrol_interval_s, a real test order every few ticks
     patrol_interval_s: float = 10.0
     patrol_order_every: int = 3
-    holding_window_s: int = 600  # a failure this soon after a fix is reported as a regression
+    holding_window_s: int = 600
+    trust_min_attempts: int = 3  # earned autonomy: judge an action's track record once it has this many attempts
+    trust_min_rate: float = 0.6  # below this verified-fix rate the action needs a human  # a failure this soon after a fix is reported as a regression
     thinking: str = "low"  # Gemini thinking level: minimal | low | medium | high (default thinking took 35 s per step)
 
     @classmethod

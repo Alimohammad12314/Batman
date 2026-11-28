@@ -1,9 +1,38 @@
 """The audit trail: one JSONL file per incident, written as things happen, and the live event
 bus that feeds the dashboard. `batman replay` reads these files back."""
 import asyncio
+import hashlib
 import json
 import os
 import time
+
+GENESIS = "0" * 64
+
+
+def digest(rec: dict) -> str:
+    body = {k: v for k, v in rec.items() if k != "hash"}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _last_hash(path: str) -> str:
+    try:
+        with open(path, "rb") as f:
+            lines = f.read().splitlines()
+        return json.loads(lines[-1]).get("hash", GENESIS) if lines else GENESIS
+    except (FileNotFoundError, ValueError, IndexError):
+        return GENESIS
+
+
+def verify(path: str) -> dict:
+    """Recompute the hash chain. Any edited, deleted, inserted or reordered line breaks it."""
+    prev, n = GENESIS, 0
+    for n, rec in enumerate(read(path), 1):
+        if "hash" not in rec:
+            return {"ok": None, "records": n, "reason": "recorded before hash chaining was added"}
+        if rec.get("prev") != prev or digest(rec) != rec["hash"]:
+            return {"ok": False, "records": n, "broken_at_seq": rec.get("seq"), "reason": "chain broken: this line or one before it was changed"}
+        prev = rec["hash"]
+    return {"ok": True, "records": n, "head": prev}
 
 
 class Bus:
@@ -33,13 +62,16 @@ class Trace:
         self.bus = bus
         self.seq = 0
         self.t0 = time.time()
+        self.prev = _last_hash(self.path)
 
     def emit(self, kind: str, **data) -> dict:
         self.seq += 1
-        rec = {"ts": round(time.time(), 3), "t": round(time.time() - self.t0, 2), "seq": self.seq,
-               "incident": self.name, "kind": kind, **data}
+        rec = json.loads(json.dumps({"ts": round(time.time(), 3), "t": round(time.time() - self.t0, 2), "seq": self.seq,
+                                     "incident": self.name, "kind": kind, **data}, default=str))
+        rec["prev"] = self.prev
+        rec["hash"] = self.prev = digest(rec)
         with open(self.path, "a") as f:
-            f.write(json.dumps(rec, default=str) + "\n")
+            f.write(json.dumps(rec) + "\n")
         if self.bus:
             self.bus.publish(rec)
         return rec

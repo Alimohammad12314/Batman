@@ -230,3 +230,25 @@ def test_escalated_problem_is_not_re_paged(tmp_path):
     again = asyncio.run(go())
     assert again["status"] == "already_with_human"
     assert len(b.history) == 1  # no new case, no model calls, while the human owns it
+
+
+def test_trace_hash_chain_detects_tampering(tmp_path):
+    from batman.trace import Trace, verify
+    t = Trace(str(tmp_path), "case")
+    for i in range(5):
+        t.emit("step", n=i)
+    assert verify(t.path)["ok"] is True
+    lines = open(t.path).read().splitlines()
+    lines[2] = lines[2].replace('"n": 2', '"n": 99')   # someone edits history
+    open(t.path, "w").write("\n".join(lines) + "\n")
+    v = verify(t.path)
+    assert v["ok"] is False and v["broken_at_seq"] == 3
+
+
+def test_track_record_is_learned_from_the_audit_trail(tmp_path):
+    hyp = [{"cause": "v2", "confidence": "high", "evidence_for": "", "evidence_against": "", "next_test": ""}]
+    b, _, _ = run([[tool_use("rollback", service="shop")], [tool_use("synthetic_check")],
+                   [tool_use("resolve_incident", summary="", root_cause="", actions_taken="", evidence="")]], tmp_path=tmp_path)
+    assert b.track["rollback(shop)"] == {"attempts": 1, "verified": 1}
+    from batman.agent import track_record
+    assert track_record(str(tmp_path))["rollback(shop)"] == {"attempts": 1, "verified": 1}  # rebuilt from disk after a restart

@@ -7,7 +7,7 @@ import time
 
 import httpx
 
-from .trace import describe, read
+from .trace import describe, read, verify
 
 API = os.environ.get("BATMAN_API", "http://127.0.0.1:8080")
 
@@ -23,6 +23,10 @@ def replay(path: str, speed: float) -> None:
             time.sleep(max(0.0, min(2.0, (r["t"] - prev) / speed)))
         prev = r["t"]
         print(f"REPLAY +{r['t']:7.2f}s  {describe(r)}")
+    v = verify(path)
+    print({True: f"\nAudit chain intact: {v['records']} records, head {v.get('head', '')[:16]}",
+           False: f"\nAUDIT CHAIN BROKEN at seq {v.get('broken_at_seq')}: {v.get('reason')}",
+           None: f"\nAudit chain: none ({v['reason']})"}[v["ok"]])
 
 
 def await_incident(since: float, timeout: int) -> int:
@@ -61,6 +65,9 @@ def main() -> None:
     sub.add_parser("resume", help="take pages again after a stop")
     sub.add_parser("status", help="print the current state")
     sub.add_parser("handoff", help="email the morning shift report to the on-call engineer")
+    sub.add_parser("selfcheck", help="prove the permission boundary live and print a Markdown table")
+    vp = sub.add_parser("verify", help="check the hash chain of one or more traces (tamper evidence)")
+    vp.add_argument("traces", nargs="+")
     rp = sub.add_parser("replay", help="replay an incident from its trace, offline")
     rp.add_argument("trace")
     rp.add_argument("--speed", type=float, default=0, help="0 = print at once, 1 = real time, 10 = 10x")
@@ -74,6 +81,17 @@ def main() -> None:
         uvicorn.run("batman.server:app", host="0.0.0.0", port=8080, log_level="warning")
     elif a.cmd == "replay":
         replay(a.trace, a.speed)
+    elif a.cmd == "selfcheck":
+        from .selfcheck import run
+        sys.exit(run())
+    elif a.cmd == "verify":
+        bad = 0
+        for t in a.traces:
+            v = verify(t)
+            bad += v["ok"] is False
+            print(f"{'OK    ' if v['ok'] else ('BROKEN' if v['ok'] is False else 'n/a   ')} {t}: {v.get('records')} records "
+                  f"{('head ' + v['head'][:16]) if v.get('head') else v.get('reason', '')}")
+        sys.exit(1 if bad else 0)
     elif a.cmd == "await":
         sys.exit(await_incident(a.since, a.timeout))
     else:

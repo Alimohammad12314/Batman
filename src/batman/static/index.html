@@ -25,6 +25,7 @@
             background: radial-gradient(circle, #fff7cf 0%, var(--gold) 55%, #b68b00 100%); box-shadow: 0 0 28px rgba(245,197,24,.45); }
   .brand h1 { margin: 0; font-size: 23px; letter-spacing: 5px; font-weight: 800; }
   .brand small { color: var(--dim); display: block; font-size: 13.5px; }
+  .brand .slogan { color: var(--gold); font-size: 14px; font-weight: 700; letter-spacing: .6px; text-shadow: 0 0 14px rgba(245,197,24,.35); }
   #status { font-weight: 800; letter-spacing: 1.6px; padding: 9px 18px; border-radius: 999px; font-size: 15px; border: 1.5px solid currentColor; transition: all .3s; }
   #status.quiet { color: var(--ok); background: rgba(52,217,130,.07); }
   #status.case { color: var(--gold); background: rgba(245,197,24,.09); box-shadow: 0 0 22px rgba(245,197,24,.25); }
@@ -111,6 +112,12 @@
   .verdict.yes { background: rgba(52,217,130,.12); color: var(--ok); } .verdict.no { background: rgba(255,90,110,.13); color: var(--bad); }
   .rules .why { color: var(--dim); }
   .empty { color: var(--faint); font-size: 14px; margin: 0; }
+  .trust { list-style: none; margin: 0; padding: 0; }
+  .trust li { display: grid; grid-template-columns: 1fr 120px 64px; gap: 10px; align-items: center; padding: 5px 0; font-size: 14px; }
+  .trust .bar { height: 7px; border-radius: 9px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .trust .bar i { display: block; height: 100%; background: var(--ok); border-radius: 9px; }
+  .trust li.low .bar i { background: var(--bad); } .trust li.low { color: var(--bad); }
+  .trust .n { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
 
   /* feed */
   #feed { list-style: none; margin: 0; padding: 0; overflow: auto; max-height: 360px; }
@@ -143,7 +150,7 @@
 <header>
   <div class="brand">
     <div class="signal" aria-hidden="true">🦇</div>
-    <div><h1>BATMAN</h1><small>Takes the page so nobody has to wake up.</small></div>
+    <div><h1>BATMAN</h1><small class="slogan">Sleep. He's watching.</small></div>
   </div>
   <div id="status" class="quiet" role="status">ALL QUIET</div>
   <div class="score" aria-label="Night shift scoreboard">
@@ -199,6 +206,8 @@
       <div id="theory"><p class="empty">No theory yet: nothing is broken.</p></div>
       <h2 class="gap">Guardrails <em>checked in code before anything runs</em></h2>
       <ul class="rules" id="rules"><li class="empty">No actions proposed yet.</li></ul>
+      <h2 class="gap">Earned trust <em>from the audit trail: fixes that passed real test orders</em></h2>
+      <ul class="trust" id="trust"></ul>
     </div>
   </section>
 
@@ -431,6 +440,18 @@ function renderSnap(s) {
     li.onclick = li.onkeydown = e => { if (!e.key || e.key === "Enter") loadCase(i.id, false); };
     ul.append(li);
   }
+  const tr = $("trust"); tr.replaceChildren();
+  const label = { restart: "restart", rollback: "roll back", revert_config: "revert config of" };
+  for (const [action, r] of Object.entries(s.track || {}).sort((a, b) => b[1].attempts - a[1].attempts)) {
+    const m = action.match(/^(\w+)\((\w+)\)$/), rate = r.attempts ? r.verified / r.attempts : 0;
+    const low = r.attempts >= s.trust.min_attempts && rate < s.trust.min_rate;
+    const li = el("li", low ? "low" : ""), bar = el("span", "bar"), fill = el("i");
+    fill.style.width = `${Math.round(rate * 100)}%`; bar.append(fill);
+    li.title = low ? "Below the trust threshold: Batman will not do this alone" : "Batman may do this alone (within the other guardrails)";
+    li.append(el("span", "", m ? `${label[m[1]] || m[1]} ${m[2]}` : action), bar, el("span", "n", `${r.verified}/${r.attempts}`));
+    tr.append(li);
+  }
+  if (!tr.children.length) tr.append(el("li", "empty", "No fixes on record yet."));
   if (!ul.children.length) for (const t of (s.traces || []).slice(0, 10)) {   // after a restart: recorded cases from traces/
     const li = el("li"); li.tabIndex = 0; li.append(el("span", "", "📁"), el("span", "", t));
     li.onclick = li.onkeydown = e => { if (!e.key || e.key === "Enter") loadCase(t, false); }; ul.append(li);

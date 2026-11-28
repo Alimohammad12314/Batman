@@ -71,6 +71,36 @@ class Incident:
                 "duplicates": self.duplicates}
 
 
+def track_record(trace_dir: str) -> dict[str, dict]:
+    """Earned autonomy, computed from the audit trail: for each action, how many times it ran and how many
+    of those were followed by passing test orders before the next action or the end of the case."""
+    out: dict[str, dict] = {}
+    if not os.path.isdir(trace_dir):
+        return out
+    for f in os.listdir(trace_dir):
+        if f.endswith(".jsonl") and f != "intake.jsonl":
+            learn(out, os.path.join(trace_dir, f))
+    return out
+
+
+def learn(track: dict, path: str) -> None:
+    try:
+        recs = [json.loads(line) for line in open(path) if line.strip()]
+    except (OSError, ValueError):
+        return
+    pending = None
+    for r in recs:
+        if r.get("kind") == "blast_radius":
+            pending = f"{r['tool']}({r['service']})"
+            track.setdefault(pending, {"attempts": 0, "verified": 0})["attempts"] += 1
+        elif r.get("kind") == "tool_result" and pending and r.get("summary") == "dry run":
+            track[pending]["attempts"] -= 1  # a dry run is not an attempt
+            pending = None
+        elif r.get("kind") == "verify" and r.get("passed") and pending:
+            track[pending]["verified"] += 1
+            pending = None
+
+
 class LiveFacts:
     """What the policy engine needs to know, read fresh from the world at decision time."""
 
@@ -105,6 +135,9 @@ class LiveFacts:
     def prior_fixes(self, s, alertname, action):
         return self.batman.prior_fixes(s, alertname, action)
 
+    def track_record(self, action):
+        return self.batman.track.get(action)
+
 
 class Responder:
     def __init__(self, batman: "Batman", inc: Incident, trace: Trace):
@@ -138,6 +171,7 @@ class Responder:
             await self.escalate_by_code("internal_error", f"Batman hit an internal error: {e!r}")
         finally:
             await asyncio.to_thread(self.infra.release_lock, f"batman:{self.inc.id}")
+            learn(self.batman.track, self.trace.path)
             self.batman.closed(self.inc)
 
     async def loop(self) -> None:
@@ -236,6 +270,8 @@ class Responder:
             body += ("\nSuspicious content Batman saw and did NOT act on (treated as data, never as instructions):\n"
                      + "\n".join(f"  - {x['where']}: {', '.join(x['flags'])}" for x in inc.suspicious)
                      + "\nWorth a look: someone may be trying to manipulate automated responders.\n")
+        body += (f"\nAudit fingerprint: {rec['hash'][:16]} (hash of this outcome in the trace's hash chain; "
+                 f"`batman verify traces/{inc.id}.jsonl` proves the trace was not edited)\n")
         body += (f"\nHypothesis ledger:\n{ledger or '  (none)'}\n\nTime: {took}s, model steps: {inc.steps}, actions: {inc.actions_used}, "
                  f"cost: ${inc.cost_usd:.4f}\nTrace: traces/{inc.id}.jsonl\nDashboard: {self.cfg.dashboard_url}\n")
         await self.batman.notify(self.trace, f"{inc.id}:{status}", subject, body)
@@ -258,6 +294,7 @@ class Batman:
         self.last_restart: dict[str, float] = {}
         self.stopped = False
         self.started = time.time()
+        self.track = track_record(cfg.trace_dir)
         self.patrol_state: dict = {"health": {}, "fails": 0, "orders_ok": None, "last_order": None, "holding": None}
 
     def prior_fixes(self, service: str, alertname: str, action: str) -> int:
@@ -441,6 +478,7 @@ class Batman:
                         reverse=True)[:50] if os.path.isdir(self.cfg.trace_dir) else []
         return {"kind": "snapshot", "stopped": self.stopped, "model": f"{self.cfg.provider}/{self.cfg.model}", "dry_run": self.cfg.dry_run,
                 "open": [i.view() for i in self.open.values()], "recent": [i.view() for i in list(self.history)[-20:]],
-                "traces": traces, "patrol": self.patrol_view(), "shift": self.shift(),
+                "traces": traces, "patrol": self.patrol_view(), "shift": self.shift(), "track": self.track,
+                "trust": {"min_attempts": self.cfg.trust_min_attempts, "min_rate": self.cfg.trust_min_rate},
                 "budget": {"actions": self.cfg.max_actions, "steps": self.cfg.max_steps,
                            "seconds": self.cfg.max_seconds, "cost_usd": self.cfg.max_cost_usd}}

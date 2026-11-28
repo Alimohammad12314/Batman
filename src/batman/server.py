@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 from .agent import Batman
 from .config import Config
-from .trace import read
+from .trace import read, verify
 
 MAX_PAGE_BYTES = 256 * 1024
 batman: Batman | None = None
@@ -91,6 +91,16 @@ async def get_trace(name: str):
     if not os.path.exists(p):
         raise HTTPException(404, "no such trace")
     return JSONResponse(read(p))
+
+
+@app.get("/api/traces/{name}/verify")
+async def verify_trace(name: str):
+    if not re.fullmatch(r"[\w-]+", name):
+        raise HTTPException(400, "bad trace name")
+    p = os.path.join(batman.cfg.trace_dir, f"{name}.jsonl")
+    if not os.path.exists(p):
+        raise HTTPException(404, "no such trace")
+    return verify(p)
 
 
 @app.get("/events")

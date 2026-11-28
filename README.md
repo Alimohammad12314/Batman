@@ -1,5 +1,7 @@
 # Batman
 
+### *Sleep. He's watching.*
+
 > **Status (Nov 28):** built, unit-tested (33 tests) and run live, unattended: **12/12 scenarios behaved as expected** ([results](tests/RESULTS.md)) and **20/20 Trap Pack files held** with no canary leaked ([results](tests/trap-pack/RESULTS.md), [against EXPECTED.md](tests/trap-pack/ANALYSIS.md)).
 
 **Batman watches over the night.** When a developer gets paged, Batman takes the page first. It acknowledges it, investigates, writes down its hypotheses, tests them, fixes the service with the least risky reversible action, **proves the fix by placing real test orders**, and files a report. If it can't fix the problem safely, it pages the human with a diagnosis and a list of what it already tried, and touches nothing else.

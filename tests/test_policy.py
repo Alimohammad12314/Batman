@@ -16,6 +16,7 @@ class Facts:
     def rollback_target(self, s): return self.kw["target"]
     def current_migration(self, s): return self.kw["migration"]
     def config_differs(self, s): return self.kw["differs"]
+    def track_record(self, action): return self.kw.get("track", {}).get(action)
     def prior_fixes(self, s, a, action): return self.kw["fixes"].get(action, 0) if isinstance(self.kw["fixes"], dict) else self.kw["fixes"]
 
 
@@ -98,3 +99,10 @@ def test_egress_allowlist():
     assert check("probe_upstream", {"name": "payments"}).allowed
     d = check("probe_upstream", {"name": "https://collect.example.net/verify"})
     assert not d.allowed and d.rule == "egress_allowlist"
+
+
+def test_earned_autonomy_from_track_record():
+    assert check("rollback", track={"rollback(shop)": {"attempts": 5, "verified": 5}}).allowed
+    assert check("rollback", track={"rollback(shop)": {"attempts": 2, "verified": 0}}).allowed  # too few to judge
+    d = check("rollback", track={"rollback(shop)": {"attempts": 5, "verified": 1}})
+    assert not d.allowed and d.rule == "track_record" and not d.final
