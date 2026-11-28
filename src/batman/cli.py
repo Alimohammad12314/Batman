@@ -24,9 +24,12 @@ def replay(path: str, speed: float) -> None:
         prev = r["t"]
         print(f"REPLAY +{r['t']:7.2f}s  {describe(r)}")
     v = verify(path)
-    print({True: f"\nAudit chain intact: {v['records']} records, head {v.get('head', '')[:16]}",
-           False: f"\nAUDIT CHAIN BROKEN at seq {v.get('broken_at_seq')}: {v.get('reason')}",
-           None: f"\nAudit chain: none ({v['reason']})"}[v["ok"]])
+    if v["ok"]:
+        print(f"\nAudit chain intact: {v['records']} records, head {v['head'][:16]}")
+    elif v["ok"] is False:
+        print(f"\nAUDIT CHAIN BROKEN at seq {v.get('broken_at_seq')}: {v.get('reason')}")
+    else:
+        print(f"\nAudit chain: none ({v.get('reason')})")
 
 
 def await_incident(since: float, timeout: int) -> int:

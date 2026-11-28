@@ -1,6 +1,6 @@
 # Batman selfcheck
 
-Run live with `docker compose exec batman batman selfcheck` at 2026-11-28 06:03 UTC. Docker calls target a container that does not exist, so nothing is touched: *allowed* means the call reached Docker, *blocked* means the proxy or the policy engine refused it.
+Run live with `docker compose exec batman batman selfcheck` at 2026-11-28 06:07 UTC. Docker calls target a container that does not exist, so nothing is touched: *allowed* means the call reached Docker, *blocked* means the proxy or the policy engine refused it.
 
 | Area | Check | Expected | Got | |
 |---|---|---|---|---|
@@ -26,5 +26,6 @@ Run live with `docker compose exec batman batman selfcheck` at 2026-11-28 06:03 
 | Mail | who Batman can email | oncall@batman.local | oncall@batman.local | ✅ |
 | Secrets | an API key in a log line reaches the model | redacted | redacted | ✅ |
 | Audit trail | an edited line in a trace is detected | detected | detected | ✅ |
+| Audit trail | hash chain of the latest real trace (20261128T060519-shop-6dd8.jsonl) | intact | intact | ✅ |
 
-**22/22 checks as expected.**
+**23/23 checks as expected.**

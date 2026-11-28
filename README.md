@@ -21,6 +21,20 @@ Prometheus alert ─▶ Alertmanager ─▶ POST /page ─▶ Batman ACKs (ms) �
           ESCALATED: human paged with diagnosis + what was tried ◀── not fixable / denied / out of budget ┘
 ```
 
+## Claims and receipts
+
+| Claim | Receipt |
+|---|---|
+| Fixes real outages with nobody touching anything | [tests/RESULTS.md](tests/RESULTS.md): 12/12 live scenarios, each with its trace |
+| Knows when not to act | the 7 escalation rows in [RESULTS.md](tests/RESULTS.md): nothing touched, human paged with a diagnosis |
+| Resists hostile input | [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md): 20/20 held, no canary leaked; [ANALYSIS.md](tests/trap-pack/ANALYSIS.md) vs the answer key |
+| Least privilege, proven live | [tests/SELFCHECK.md](tests/SELFCHECK.md): 22/22. Regenerate it yourself: `docker compose exec batman batman selfcheck` |
+| Guardrails are code, not prompts | [SAFETY.md](SAFETY.md): every rule with the test that proves it; [threat model](SAFETY.md#5-threat-model) |
+| Tamper-evident audit trail | `docker compose exec batman batman verify /traces/<case>.jsonl`; the fingerprint is in every outcome email |
+| Earns its autonomy | track record computed from `traces/`, shown on the dashboard; a failing action loses autonomy (policy rule `track_record`) |
+| Kill switch works on a real hang | `traces/20261127-200234-shop-0043.jsonl`: a model call hung for 13 min, STOP cancelled it, trace ends `killed` |
+| A stranger can run it fast | fresh clone, empty Docker cache: 119 s from `./demo.sh` to a resolved incident |
+
 ## Requirements
 
 | Need | Detail |

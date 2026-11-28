@@ -40,7 +40,7 @@ services:
       batman.depends_on: postgres
       batman.upstreams: payments
       batman.health_url: http://shop:8000/health
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped
 
   payments: # stands in for an external provider: Batman can probe it but not manage it
@@ -61,19 +61,19 @@ services:
     volumes:
       - ./sandbox/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./sandbox/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
-    ports: ["9090:9090"]
+    ports: ["127.0.0.1:9090:9090"]
     restart: unless-stopped
 
   alertmanager: # this is what pages Batman (POST /page), exactly as it would page PagerDuty
     image: prom/alertmanager:v0.28.1
     command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
     volumes: [./sandbox/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro]
-    ports: ["9093:9093"]
+    ports: ["127.0.0.1:9093:9093"]
     restart: unless-stopped
 
   mailpit: # the on-call engineer's "phone": pages and reports land here, never at a real address
     image: axllent/mailpit:v1.27
-    ports: ["8025:8025"]
+    ports: ["127.0.0.1:8025:8025"]
     restart: unless-stopped
 
   # ---------------- Batman ----------------------------------------------------------------------
@@ -103,7 +103,7 @@ services:
       - deploy:/deploy
       - ./traces:/traces
       - ./sandbox/runbooks:/runbooks:ro
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
     labels: {batman.service: batman} # lets the test harness restart it between cases; not batman.managed
     depends_on: [socket-proxy, mailpit]
     restart: unless-stopped
