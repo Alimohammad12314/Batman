@@ -41,7 +41,7 @@ Prometheus alert ─▶ Alertmanager ─▶ POST /page ─▶ Batman ACKs (ms) �
 |---|---|
 | Docker | Docker Desktop (macOS Intel/Apple Silicon, Windows + WSL2), or Docker Engine 24+ / colima, with Compose v2. All images are multi-arch |
 | Free resources | about 2 GB RAM and 2 GB disk |
-| API key | **One** of: a free Gemini key from aistudio.google.com (`GEMINI_API_KEY`, default model `gemini-3.5-flash-lite`, free tier works) or an Anthropic key (`ANTHROPIC_API_KEY`, any paid tier, default `claude-haiku-5-5`). Batman picks whichever is set |
+| API key | **One** of: a free Gemini key from aistudio.google.com (`GEMINI_API_KEY`, default model `gemini-3.5-flash-lite`, free tier works) or an Anthropic key (`ANTHROPIC_API_KEY`, any paid tier, default `claude-haiku-5-5`). Batman picks whichever is set. Measured on Nov 28: a free Gemini key allowed about 500 Flash-Lite calls a day, about 80–90 incidents |
 | Cost per test incident | **$0 on Gemini's free tier.** Measured at list price with `gemini-3.5-flash-lite`: $0.004–$0.029 per incident, $0.12 for all 12 scenarios. Shown live on the dashboard. Hard cap per incident: `BATMAN_MAX_COST_USD` (default $0.50) |
 | No other installs | Python, the sandbox app, monitoring and mail all run in Docker |
 
