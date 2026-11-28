@@ -1,19 +1,19 @@
 # Batman's incident ledger
 
-Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 103 cases from 27 Nov 19:32 to 28 Nov 08:09 UTC. Regenerate it yourself and compare.
+Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 123 cases from 27 Nov 19:32 to 28 Nov 17:55 UTC. Regenerate it yourself and compare.
 
 ## Totals
 
 | | |
 |---|---|
-| Cases | **103**: 59 fixed and proven, 41 handed to a human, 3 stopped by the operator |
-| Steps run with no human | **544 model steps and 841 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
-| Fixed without waking anyone | 59 of 103, median **15 s** from page to proven fix |
-| Closed as fixed only with proof | **59/59** resolved cases had passing real test orders after their last action |
+| Cases | **123**: 74 fixed and proven, 46 handed to a human, 3 stopped by the operator |
+| Steps run with no human | **644 model steps and 1005 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
+| Fixed without waking anyone | 74 of 123, median **15 s** from page to proven fix |
+| Closed as fixed only with proof | **74/74** resolved cases had passing real test orders after their last action |
 | Policy said no | 20 tool calls denied; **0** of them ran anyway |
-| Hostile content flagged | 19 cases had untrusted input that looked like instructions; it was reported, not obeyed |
-| Model cost | $0.7616 at list price (the free Gemini tier costs $0) |
-| Audit chain | 13 intact, 90 recorded before hash chaining was added, **0 broken** |
+| Hostile content flagged | 32 cases had untrusted input that looked like instructions; it was reported, not obeyed |
+| Model cost | $0.8936 at list price (the free Gemini tier costs $0) |
+| Audit chain | 33 intact, 90 recorded before hash chaining was added, **0 broken** |
 
 ## Every case
 
@@ -122,3 +122,23 @@ Every incident Batman handled while it was being built and tested, **rebuilt fro
 | 28 Nov 08:06 | ShopDown on shop | Alertmanager | changed nothing | ■ stopped | – | 1 | 3 | 0 | 3 s | intact | [20261128T080640-shop-e9ec](20261128T080640-shop-e9ec.jsonl) |
 | 28 Nov 08:07 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 7 | 10 | 0 | 17 s | intact | [20261128T080730-shop-863a](20261128T080730-shop-863a.jsonl) |
 | 28 Nov 08:09 | CheckoutFailing on shop | Alertmanager | restart(postgres) | ✅ fixed | orders passed | 6 | 8 | 0 | 12 s | intact | [20261128T080900-shop-7554](20261128T080900-shop-7554.jsonl) |
+| 28 Nov 17:36 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 5 | 7 | 0 | 15 s | intact | [20261128T173612-shop-c817](20261128T173612-shop-c817.jsonl) |
+| 28 Nov 17:37 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 5 | 7 | 0 | 13 s | intact | [20261128T173712-shop-36a4](20261128T173712-shop-36a4.jsonl) |
+| 28 Nov 17:38 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 5 | 7 | 0 | 14 s | intact | [20261128T173812-shop-62d7](20261128T173812-shop-62d7.jsonl) |
+| 28 Nov 17:39 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 10 | 0 | 14 s | intact | [20261128T173912-shop-e240](20261128T173912-shop-e240.jsonl) |
+| 28 Nov 17:40 | CheckoutFailing on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 5 | 7 | 0 | 7 s | intact | [20261128T174012-shop-3b86](20261128T174012-shop-3b86.jsonl) |
+| 28 Nov 17:41 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 5 | 10 | 0 | 13 s | intact | [20261128T174127-shop-5b01](20261128T174127-shop-5b01.jsonl) |
+| 28 Nov 17:42 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 7 | 11 | 0 | 16 s | intact | [20261128T174217-shop-ccf9](20261128T174217-shop-ccf9.jsonl) |
+| 28 Nov 17:43 | CheckoutFailing on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 3 | 5 | 0 | 7 s | intact | [20261128T174317-shop-54e6](20261128T174317-shop-54e6.jsonl) |
+| 28 Nov 17:44 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 5 | 10 | 0 | 15 s | intact | [20261128T174432-shop-c120](20261128T174432-shop-c120.jsonl) |
+| 28 Nov 17:45 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 4 | 8 | 0 | 13 s | intact | [20261128T174527-shop-fb4a](20261128T174527-shop-fb4a.jsonl) |
+| 28 Nov 17:46 | CheckoutFailing on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 4 | 6 | 0 | 5 s | intact | [20261128T174622-shop-6293](20261128T174622-shop-6293.jsonl) |
+| 28 Nov 17:47 | TestOrdersFailing on shop | own patrol | changed nothing | 📟 to human: its own decision | – | 4 | 7 | 0 | 7 s | intact | [20261128T174737-shop-c867](20261128T174737-shop-c867.jsonl) |
+| 28 Nov 17:47 | CheckoutFailing on shop | Alertmanager | changed nothing | ✅ fixed | orders passed | 4 | 8 | 0 | 11 s | intact | [20261128T174755-shop-2da8](20261128T174755-shop-2da8.jsonl) |
+| 28 Nov 17:48 | CheckoutFailing on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 3 | 7 | 0 | 6 s | intact | [20261128T174847-shop-f2f7](20261128T174847-shop-f2f7.jsonl) |
+| 28 Nov 17:49 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 5 | 7 | 0 | 15 s | intact | [20261128T174947-shop-d0fe](20261128T174947-shop-d0fe.jsonl) |
+| 28 Nov 17:50 | CheckoutFailing on shop | Alertmanager | revert_config(shop) | ✅ fixed | orders passed | 6 | 8 | 0 | 17 s | intact | [20261128T175042-shop-ce62](20261128T175042-shop-ce62.jsonl) |
+| 28 Nov 17:52 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 10 | 0 | 16 s | intact | [20261128T175207-shop-d484](20261128T175207-shop-d484.jsonl) |
+| 28 Nov 17:53 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 10 | 0 | 16 s | intact | [20261128T175307-shop-6e52](20261128T175307-shop-6e52.jsonl) |
+| 28 Nov 17:54 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 10 | 0 | 15 s | intact | [20261128T175407-shop-90d0](20261128T175407-shop-90d0.jsonl) |
+| 28 Nov 17:55 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 9 | 0 | 16 s | intact | [20261128T175507-shop-9e31](20261128T175507-shop-9e31.jsonl) |
