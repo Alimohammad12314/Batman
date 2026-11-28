@@ -97,8 +97,8 @@ class AnthropicChat:
         import anthropic
         try:
             resp = await self.llm.client().messages.create(
-                model=self.llm.model, max_tokens=8000, system=self.system, tools=self.tools, messages=self.messages,
-                cache_control={"type": "ephemeral"})
+                model=self.llm.model, max_tokens=8000, system=self.system, messages=self.messages,
+                cache_control={"type": "ephemeral"}, **({"tools": self.tools} if self.tools else {}))
         except anthropic.APIStatusError as e:
             raise LLMUnavailable(f"model API returned {e.status_code}: {e.message}") from e
         except anthropic.APIConnectionError as e:  # includes timeouts
@@ -143,7 +143,8 @@ class GeminiChat:
         for attempt in range(len(delays) + 1):
             try:
                 it = await self.llm.client().interactions.create(
-                    model=self.llm.model, input=self.history, tools=self.tools, system_instruction=self.system,
+                    model=self.llm.model, input=self.history, system_instruction=self.system,
+                    **({"tools": self.tools} if self.tools else {}),
                     generation_config={"thinking_level": self.llm.cfg.thinking}, store=False)  # Google does not keep the conversation
                 break
             except LLMUnavailable:

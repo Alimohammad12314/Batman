@@ -45,6 +45,7 @@ def case(path: str) -> dict | None:
             "proof": verified, "steps": sum(r.get("kind") == "model_call" for r in recs), "calls": calls, "denied": denied,
             "ran_anyway": ran_anyway, "seconds": (end or {}).get("seconds"), "cost": (end or {}).get("cost_usd") or 0,
             "suspicious": len((end or {}).get("suspicious_inputs") or []),
+            "why": str((end or {}).get("summary") or (end or {}).get("reason") or "")[:240],
             "chain": {True: "intact", False: "BROKEN", None: "pre-chain"}[v["ok"]], "file": os.path.basename(path)}
 
 

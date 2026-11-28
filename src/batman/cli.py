@@ -1,4 +1,4 @@
-"""batman serve | stop | resume | status | handoff | selfcheck | verify | replay | ledger | await"""
+"""batman serve | stop | resume | status | ask | handoff | selfcheck | verify | replay | ledger | await"""
 import argparse
 import json
 import os
@@ -74,6 +74,9 @@ def main() -> None:
     rp = sub.add_parser("replay", help="replay an incident from its trace, offline")
     rp.add_argument("trace")
     rp.add_argument("--speed", type=float, default=0, help="0 = print at once, 1 = real time, 10 = 10x")
+    qp = sub.add_parser("ask", help="ask what Batman is doing or did, in plain words (answers only, never acts)")
+    qp.add_argument("question", nargs="+")
+    qp.add_argument("--case", help="a case id to ask about")
     lp = sub.add_parser("ledger", help="rebuild the table of every incident from the traces (Markdown)")
     lp.add_argument("--dir", default=os.environ.get("BATMAN_TRACE_DIR", "/traces"))
     lp.add_argument("--out", help="also write it to this file, e.g. /traces/LEDGER.md")
@@ -98,6 +101,15 @@ def main() -> None:
             print(f"{'OK    ' if v['ok'] else ('BROKEN' if v['ok'] is False else 'n/a   ')} {t}: {v.get('records')} records "
                   f"{('head ' + v['head'][:16]) if v.get('head') else v.get('reason', '')}")
         sys.exit(1 if bad else 0)
+    elif a.cmd == "ask":
+        try:
+            r = httpx.post(f"{API}/api/ask", json={"question": " ".join(a.question), "case": a.case}, timeout=120)
+            r.raise_for_status()
+        except httpx.HTTPError as e:
+            sys.exit(f"cannot ask Batman at {API}: {e}")
+        out = r.json()
+        print(out["answer"])
+        print(f"\n(cases looked at: {', '.join(out['cases']) or 'none'} · {out['mode']} · ${out['cost_usd']})")
     elif a.cmd == "ledger":
         from .ledger import cases, render
         md = render(cases(a.dir))

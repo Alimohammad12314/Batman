@@ -14,12 +14,12 @@ Developer Workflow: on-call first response.
 | Layer | Choice |
 |---|---|
 | Agent | Python 3.12: an orchestrator ([agent.py](src/batman/agent.py)) that runs one hand-written tool-use loop per case ([responder.py](src/batman/responder.py)) over a provider-neutral chat ([llm.py](src/batman/llm.py)): `google-genai` 3.x or `anthropic` 2.x |
-| Web | FastAPI + uvicorn: Alertmanager webhook `POST /page`, SSE dashboard, `POST /stop` |
+| Web | FastAPI + uvicorn: Alertmanager webhook `POST /page`, SSE dashboard, `POST /stop`, `POST /api/ask` (Ask Batman: one model call with no tools, over live state and traces) |
 | Docker | `docker` SDK through `wollomatic/socket-proxy` (per-endpoint regex allowlist) |
 | Sandbox | FastAPI shop + Postgres 16, a mock payment provider, simulated traffic ([sandbox/](sandbox/)) |
 | Paging | Prometheus 3.8 alert rules → Alertmanager 0.28 → webhook |
 | On-call "phone" | Mailpit |
-| Quality | `ruff` lint and `pytest` (46 tests) in GitHub Actions, which also rebuilds the incident ledger from the committed traces and fails if it differs |
+| Quality | `ruff` lint and `pytest` (50 tests) in GitHub Actions, which also rebuilds the incident ledger from the committed traces and fails if it differs |
 | AI dev tools | Claude Code (planning, writing and testing the code with the builder) |
 
 No agent framework. The loop is hand-written because the policy engine must judge every proposed call before it runs, the kill switch must be able to cancel between any two steps, and budgets are counted per step.

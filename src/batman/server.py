@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 from .agent import Batman
+from .ask import MAX_QUESTION, ask
 from .config import Config
 from .trace import read, verify
 
@@ -76,6 +77,21 @@ async def resume():
 @app.post("/api/handoff")
 async def handoff():
     return await batman.handoff()
+
+
+@app.post("/api/ask")
+async def ask_batman(request: Request):
+    """Ask what Batman is doing or did. Answers only: no tool, action or setting can be reached from here."""
+    try:
+        body = json.loads(await request.body() or b"{}")
+    except ValueError:
+        raise HTTPException(400, "send JSON: {\"question\": \"...\"}")
+    q, case = body.get("question") if isinstance(body, dict) else None, body.get("case") if isinstance(body, dict) else None
+    if not isinstance(q, str) or not q.strip() or len(q) > MAX_QUESTION:
+        raise HTTPException(400, f"question must be 1-{MAX_QUESTION} characters")
+    if case is not None and not (isinstance(case, str) and re.fullmatch(r"[\w-]+", case)):
+        raise HTTPException(400, "bad case id")
+    return await ask(batman, q, case)
 
 
 @app.get("/api/state")

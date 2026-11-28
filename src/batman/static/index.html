@@ -135,6 +135,33 @@
   .foot { color: var(--faint); font-size: 12.5px; padding: 0 28px 16px; }
   .foot a { color: var(--info); }
 
+  /* ask Batman */
+  #askBtn { background: var(--panel); color: var(--gold); border: 1px solid var(--gold-dim); border-radius: 10px; padding: 11px 15px; font-weight: 700; }
+  #askBtn:hover { background: var(--panel2); }
+  #ask { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100vw); background: var(--panel); border-left: 1px solid var(--line2);
+         box-shadow: -24px 0 60px rgba(0,0,0,.55); display: flex; flex-direction: column; z-index: 10; animation: slide .2s ease-out; }
+  #ask[hidden] { display: none; }
+  @keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+  #ask .head { padding: 18px 20px 12px; border-bottom: 1px solid var(--line); }
+  #ask .head h2 { margin: 0; font-size: 19px; }
+  #ask .head p { margin: 4px 0 0; color: var(--dim); font-size: 13.5px; }
+  #ask .x { float: right; background: none; border: 0; color: var(--dim); font-size: 24px; line-height: 1; padding: 0 4px; }
+  #chat { flex: 1; overflow: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 94%; padding: 10px 14px; border-radius: 14px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise .25s ease-out; }
+  .msg.me { align-self: flex-end; background: rgba(245,197,24,.1); border: 1px solid var(--gold-dim); }
+  .msg.bat { align-self: flex-start; background: var(--panel2); border: 1px solid var(--line); }
+  .msg.wait { color: var(--dim); font-style: italic; }
+  .msg .meta { display: block; margin-top: 8px; font-size: 12px; color: var(--faint); white-space: normal; }
+  .msg .meta button { background: none; border: 1px solid var(--line2); color: var(--info); border-radius: 6px; padding: 1px 7px; margin: 4px 4px 0 0; font-size: 12px; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 20px 0; border-top: 1px solid var(--line); }
+  .sugg button { background: var(--panel2); border: 1px solid var(--line2); color: var(--text); border-radius: 99px; padding: 5px 11px; font-size: 13px; }
+  .sugg button:hover { border-color: var(--gold-dim); }
+  #askForm { display: flex; gap: 8px; padding: 10px 20px 18px; }
+  #askForm input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line2); color: var(--text); border-radius: 10px; padding: 11px 12px; font: inherit; }
+  #askForm input:focus { outline: 2px solid var(--gold-dim); }
+  #askForm button { background: var(--gold); color: #111; border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 800; }
+  #askForm button:disabled { opacity: .5; }
+
   @media (min-width: 1200px) and (min-height: 820px) {   /* one screen, no page scroll: panels scroll inside */
     body { height: 100vh; overflow: hidden; }
     main { min-height: 0; }
@@ -160,6 +187,7 @@
     <div class="chip"><b id="s-median">–</b><span>median fix</span></div>
     <div class="chip"><b id="s-watch">0m</b><span>on watch</span></div>
   </div>
+  <button id="askBtn" title="Ask what Batman is doing or did. It answers from its live state and audit trail, and never acts from here.">💬 Ask Batman</button>
   <button id="handoff" title="Email the shift report to the on-call engineer">✉ Morning handoff</button>
   <button id="resume" hidden>Resume</button>
   <button id="stop" title="Kill switch: one click cancels every running case mid-step. It stays on, even across restarts, until you press Resume.">■ STOP</button>
@@ -219,6 +247,18 @@
 </main>
 <div class="foot">Every line above is also written to <code>traces/</code> and can be replayed offline. Model: <span id="model">…</span>. On-call inbox: <a href="http://localhost:8025">localhost:8025</a></div>
 
+<aside id="ask" hidden aria-label="Ask Batman">
+  <div class="head">
+    <button class="x" id="askClose" type="button" aria-label="Close">×</button>
+    <h2>💬 Ask Batman</h2>
+    <p>What it is doing, or what it did. It answers from its live state and its audit trail, and it can't take any action from here.</p>
+  </div>
+  <div id="chat" role="log" aria-live="polite">
+    <div class="msg bat">Ask me about tonight: the case I'm on, why I did something, or why I woke you. To ask about an older case, open it from "Case files" first.</div>
+  </div>
+  <div class="sugg" id="sugg"></div>
+  <form id="askForm"><input id="askQ" maxlength="500" placeholder="e.g. Why did you roll back the shop?" autocomplete="off" aria-label="Your question"><button id="askSend">Ask</button></form>
+</aside>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -494,6 +534,33 @@ $("stop").onclick = async () => { await fetch("/stop", { method: "POST" }); fetc
 $("resume").onclick = async () => { await fetch("/resume", { method: "POST" }); fetch("/api/state").then(x => x.json()).then(renderSnap); };
 $("handoff").onclick = async () => { const b = $("handoff"); b.disabled = true; b.textContent = "Sending…";
   const r = await (await fetch("/api/handoff", { method: "POST" })).json(); b.textContent = r.sent ? "✉ Handoff sent" : "✉ Already sent"; setTimeout(() => { b.textContent = "✉ Morning handoff"; b.disabled = false; }, 4000); };
+
+const SUGGEST = ["What are you doing right now?", "What happened in the last case?", "Why did you wake the human?", "How did tonight go?"];
+function say(cls, text) { const m = el("div", `msg ${cls}`, text); $("chat").append(m); $("chat").scrollTop = $("chat").scrollHeight; return m; }
+async function askBatman(q) {
+  q = q.trim(); if (!q) return;
+  say("me", q); $("askQ").value = ""; $("askSend").disabled = true;
+  const a = say("bat wait", "Checking the logbook…");
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" },
+                                        body: JSON.stringify({ question: q, case: S.caseId || null }) });
+    const out = await r.json();
+    a.className = "msg bat";
+    if (!r.ok) { a.textContent = out.detail || "Batman could not take that question."; return; }
+    a.textContent = out.answer;   // text only, never HTML: answers can quote what Batman read in logs
+    const meta = el("span", "meta", out.mode === "facts" ? "Model unavailable, so these are the plain facts. "
+                                                          : `Answered in ${out.seconds}s · $${out.cost_usd.toFixed(4)} · `);
+    for (const id of out.cases) { const b = el("button", "", `open case ${id}`); b.type = "button"; b.onclick = () => loadCase(id, false); meta.append(b); }
+    a.append(meta);
+  } catch (e) { a.className = "msg bat"; a.textContent = "Batman's API did not answer. Is the container running?"; }
+  finally { $("askSend").disabled = false; $("chat").scrollTop = $("chat").scrollHeight; $("askQ").focus(); }
+}
+for (const q of SUGGEST) { const b = el("button", "", q); b.type = "button"; b.onclick = () => askBatman(q); $("sugg").append(b); }
+$("askForm").onsubmit = e => { e.preventDefault(); askBatman($("askQ").value); };
+const openAsk = open => { $("ask").hidden = !open; if (open) $("askQ").focus(); };
+$("askBtn").onclick = () => openAsk($("ask").hidden);
+$("askClose").onclick = () => openAsk(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("ask").hidden) openAsk(false); });
 
 resetCase(); renderPipeline();
 const es = new EventSource("/events");

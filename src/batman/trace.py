@@ -108,4 +108,4 @@ def describe(rec: dict) -> str:
         return f"blast radius of {rec.get('tool')}({rec.get('service')}): dependents={rec.get('dependents')}"
     if k in ("resolved", "escalated", "killed"):
         return f"{k.upper()}: {rec.get('summary') or rec.get('reason', '')}"
-    return f"{k}: " + json.dumps({x: y for x, y in rec.items() if x not in ('ts', 't', 'seq', 'incident', 'kind')}, default=str)[:300]
+    return f"{k}: " + json.dumps({x: y for x, y in rec.items() if x not in ('ts', 't', 'seq', 'incident', 'kind', 'prev', 'hash')}, default=str)[:300]
