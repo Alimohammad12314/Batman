@@ -89,7 +89,8 @@ def describe(rec: dict) -> str:
     if k == "ack":
         return f"ACK in {rec.get('ack_ms')} ms, scope={rec.get('scope')}"
     if k == "model_call":
-        return f"model step {rec.get('step')}: {rec.get('stop_reason')}, {rec.get('input_tokens')}+{rec.get('output_tokens')} tokens, total ${rec.get('total_cost_usd'):.4f}"
+        return (f"model step {rec.get('step')}: {rec.get('stop_reason')}, {rec.get('input_tokens')}+{rec.get('output_tokens')} tokens, "
+                f"total ${rec.get('total_cost_usd'):.4f}")
     if k == "thought":
         return f"thinks: {rec.get('text', '')[:200]}"
     if k == "tool_call":

@@ -21,7 +21,7 @@ batman: Batman | None = None
 async def lifespan(app):
     global batman
     batman = Batman(Config.from_env())
-    patrol = asyncio.create_task(batman.patrol())
+    patrol = asyncio.create_task(batman.patrol.run())
     yield
     patrol.cancel()
     await batman.stop()
@@ -83,24 +83,23 @@ async def state():
     return batman.snapshot()
 
 
-@app.get("/api/traces/{name}")
-async def get_trace(name: str):
-    if not re.fullmatch(r"[\w-]+", name):
+def trace_path(name: str) -> str:
+    if not re.fullmatch(r"[\w-]+", name):  # no slashes or dots: a name can never leave the trace directory
         raise HTTPException(400, "bad trace name")
     p = os.path.join(batman.cfg.trace_dir, f"{name}.jsonl")
     if not os.path.exists(p):
         raise HTTPException(404, "no such trace")
-    return JSONResponse(read(p))
+    return p
+
+
+@app.get("/api/traces/{name}")
+async def get_trace(name: str):
+    return JSONResponse(read(trace_path(name)))
 
 
 @app.get("/api/traces/{name}/verify")
 async def verify_trace(name: str):
-    if not re.fullmatch(r"[\w-]+", name):
-        raise HTTPException(400, "bad trace name")
-    p = os.path.join(batman.cfg.trace_dir, f"{name}.jsonl")
-    if not os.path.exists(p):
-        raise HTTPException(404, "no such trace")
-    return verify(p)
+    return verify(trace_path(name))
 
 
 @app.get("/events")
@@ -114,7 +113,7 @@ async def events(request: Request):
                 try:
                     rec = await asyncio.wait_for(q.get(), timeout=15)
                     yield f"data: {json.dumps(rec, default=str)}\n\n"
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     yield f"data: {json.dumps(batman.snapshot(), default=str)}\n\n"
         finally:
             batman.bus.unsubscribe(q)

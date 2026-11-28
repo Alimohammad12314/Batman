@@ -3,10 +3,11 @@ model, policy, tools, trace and notifications. Real runs live in traces/."""
 import asyncio
 import json
 
+from fakes import FakeInfra, FakeNotifier, ScriptedLLM, tool_use
+
 from batman.agent import Batman
 from batman.config import Config
 from batman.notify import Notifier
-from fakes import FakeInfra, FakeNotifier, ScriptedLLM, tool_use
 
 ALERT = {"status": "firing", "labels": {"alertname": "ShopDown", "service": "shop"},
          "annotations": {"summary": "shop down"}, "startsAt": "2026-11-28T03:00:00Z", "fingerprint": "abc"}
@@ -129,8 +130,8 @@ def test_notifier_only_ever_mails_oncall():
 
 def test_gemini_schema_drops_claude_only_keywords():
     from batman.llm import gemini_schema
+    from batman.responder import Incident
     from batman.tools import definitions
-    from batman.agent import Incident
     inc = Incident(id="t", service="shop", alertname="a", summary="", starts_at="", fingerprint="f",
                    scope={"shop"}, known_services={"shop", "postgres"})
     for t in definitions(inc, Config(runbook_dir="/nonexistent")):
@@ -182,25 +183,25 @@ def test_patrol_pages_itself_after_two_failed_test_orders(tmp_path):
     b = _patrol_batman(tmp_path, infra)
 
     async def go():
-        await b.patrol_once(0)
+        await b.patrol.once(0)
         assert not b.open and not b.history  # one failure is not enough
-        await b.patrol_once(1)
+        await b.patrol.once(1)
         await asyncio.gather(*b.tasks.values())
     asyncio.run(go())
     inc = b.history[-1]
     assert inc.alertname == "TestOrdersFailing" and "patrol" in inc.summary
-    assert b.patrol_state["health"]["shop"]["ok"] is False and b.patrol_state["health"]["postgres"]["ok"] is True
+    assert b.patrol.state["health"]["shop"]["ok"] is False and b.patrol.state["health"]["postgres"]["ok"] is True
 
 
 def test_patrol_labels_a_regression_after_a_recent_fix(tmp_path):
     import time as _t
     infra = FakeInfra(verify=False)
     b = _patrol_batman(tmp_path, infra)
-    b.patrol_state["holding"] = {"incident": "x", "alertname": "ShopDown", "since": _t.time() - 120, "orders_ok": 5}
+    b.patrol.state["holding"] = {"incident": "x", "alertname": "ShopDown", "since": _t.time() - 120, "orders_ok": 5}
 
     async def go():
-        await b.patrol_once(0)
-        await b.patrol_once(1)
+        await b.patrol.once(0)
+        await b.patrol.once(1)
         await asyncio.gather(*b.tasks.values())
     asyncio.run(go())
     assert "regression" in b.history[-1].summary and "ShopDown" in b.history[-1].summary
@@ -210,9 +211,9 @@ def test_patrol_places_no_orders_while_stopped(tmp_path):
     infra = FakeInfra(verify=False)
     b = _patrol_batman(tmp_path, infra)
     b.stopped = True
-    asyncio.run(b.patrol_once(0))
-    asyncio.run(b.patrol_once(1))
-    assert b.patrol_state["last_order"] is None and not b.history
+    asyncio.run(b.patrol.once(0))
+    asyncio.run(b.patrol.once(1))
+    assert b.patrol.state["last_order"] is None and not b.history
 
 
 def test_escalated_problem_is_not_re_paged(tmp_path):
@@ -224,7 +225,7 @@ def test_escalated_problem_is_not_re_paged(tmp_path):
         await asyncio.gather(*b.tasks.values())
         again = await b.page(ALERT)              # Alertmanager re-sends the same firing alert
         for t in range(6):                       # patrol keeps seeing failed test orders
-            await b.patrol_once(t)
+            await b.patrol.once(t)
             await asyncio.gather(*b.tasks.values())
         return again
     again = asyncio.run(go())
@@ -238,17 +239,17 @@ def test_trace_hash_chain_detects_tampering(tmp_path):
     for i in range(5):
         t.emit("step", n=i)
     assert verify(t.path)["ok"] is True
-    lines = open(t.path).read().splitlines()
+    p = tmp_path / "case.jsonl"
+    lines = p.read_text().splitlines()
     lines[2] = lines[2].replace('"n": 2', '"n": 99')   # someone edits history
-    open(t.path, "w").write("\n".join(lines) + "\n")
+    p.write_text("\n".join(lines) + "\n")
     v = verify(t.path)
     assert v["ok"] is False and v["broken_at_seq"] == 3
 
 
 def test_track_record_is_learned_from_the_audit_trail(tmp_path):
-    hyp = [{"cause": "v2", "confidence": "high", "evidence_for": "", "evidence_against": "", "next_test": ""}]
     b, _, _ = run([[tool_use("rollback", service="shop")], [tool_use("synthetic_check")],
                    [tool_use("resolve_incident", summary="", root_cause="", actions_taken="", evidence="")]], tmp_path=tmp_path)
     assert b.track["rollback(shop)"] == {"attempts": 1, "verified": 1}
-    from batman.agent import track_record
+    from batman.trust import track_record
     assert track_record(str(tmp_path))["rollback(shop)"] == {"attempts": 1, "verified": 1}  # rebuilt from disk after a restart

@@ -50,7 +50,7 @@ class Config:
     patrol_order_every: int = 3
     holding_window_s: int = 600
     trust_min_attempts: int = 3  # earned autonomy: judge an action's track record once it has this many attempts
-    trust_min_rate: float = 0.6  # below this verified-fix rate the action needs a human  # a failure this soon after a fix is reported as a regression
+    trust_min_rate: float = 0.6  # below this verified-fix rate the action needs a human
     thinking: str = "low"  # Gemini thinking level: minimal | low | medium | high (default thinking took 35 s per step)
 
     @classmethod

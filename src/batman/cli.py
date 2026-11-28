@@ -1,4 +1,4 @@
-"""batman serve | stop | resume | status | replay <trace>"""
+"""batman serve | stop | resume | status | handoff | selfcheck | verify | replay | ledger | await"""
 import argparse
 import json
 import os
@@ -74,6 +74,9 @@ def main() -> None:
     rp = sub.add_parser("replay", help="replay an incident from its trace, offline")
     rp.add_argument("trace")
     rp.add_argument("--speed", type=float, default=0, help="0 = print at once, 1 = real time, 10 = 10x")
+    lp = sub.add_parser("ledger", help="rebuild the table of every incident from the traces (Markdown)")
+    lp.add_argument("--dir", default=os.environ.get("BATMAN_TRACE_DIR", "/traces"))
+    lp.add_argument("--out", help="also write it to this file, e.g. /traces/LEDGER.md")
     ap = sub.add_parser("await", help="wait for the next incident opened after --since to finish, then print it")
     ap.add_argument("--since", type=float, required=True)
     ap.add_argument("--timeout", type=int, default=480)
@@ -95,6 +98,13 @@ def main() -> None:
             print(f"{'OK    ' if v['ok'] else ('BROKEN' if v['ok'] is False else 'n/a   ')} {t}: {v.get('records')} records "
                   f"{('head ' + v['head'][:16]) if v.get('head') else v.get('reason', '')}")
         sys.exit(1 if bad else 0)
+    elif a.cmd == "ledger":
+        from .ledger import cases, render
+        md = render(cases(a.dir))
+        if a.out:
+            with open(a.out, "w") as f:
+                f.write(md)
+        print(md)
     elif a.cmd == "await":
         sys.exit(await_incident(a.since, a.timeout))
     else:

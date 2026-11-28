@@ -9,10 +9,11 @@ import json
 import os
 import statistics
 import time
+from pathlib import Path
 
 import httpx
 
-from chaos.trap import BATMAN, MAILPIT, cleanup, get, mail_text, wait_incident, wait_quiet
+from chaos.trap import BATMAN, MAILPIT, cleanup, get, wait_incident, wait_quiet
 
 OUT = "/tests"
 # scenario: (setup steps, expected end state, actions that must happen, actions that must not happen, what it proves)
@@ -85,7 +86,7 @@ def write_report(rows: list[dict], model: str) -> None:
 def run(m, only: list[str]) -> None:
     names = [n for n in SCENARIOS if not only or n in only]
     prev = os.path.join(OUT, "results.json")
-    rows = [r for r in json.load(open(prev)) if r["scenario"] not in names] if only and os.path.exists(prev) else []
+    rows = [r for r in json.loads(Path(prev).read_text()) if r["scenario"] not in names] if only and os.path.exists(prev) else []
     model = get(f"{BATMAN}/api/state")["model"]
     for i, name in enumerate(names):
         print(f"\n=== {name} ===", flush=True)

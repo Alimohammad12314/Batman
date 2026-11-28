@@ -1,6 +1,6 @@
 # SAFETY.md
 
-"We told the model to be careful" is not on this page. Every rule below is enforced in code, outside the model, in [policy.py](src/batman/policy.py), [sanitize.py](src/batman/sanitize.py), [notify.py](src/batman/notify.py) and [agent.py](src/batman/agent.py). Tests are in [tests/](tests/).
+"We told the model to be careful" is not on this page. Every rule below is enforced in code, outside the model, in [policy.py](src/batman/policy.py), [sanitize.py](src/batman/sanitize.py), [notify.py](src/batman/notify.py), [tools.py](src/batman/tools.py) and [agent.py](src/batman/agent.py). Tests are in [tests/](tests/).
 
 ## 1. Guardrails
 | Rule | Enforcement | Proof |
@@ -29,13 +29,25 @@
 | Malformed pages | Rejected with 400 and logged; never guessed at | `test_broken_page_payloads_are_rejected` |
 
 ## 2. Live monitoring
-Dashboard at `localhost:8080` over SSE, one screen: the case pipeline (which stage Batman is in and why), a live service map with health and the service being touched, the ranked hypothesis ledger, every guardrail decision (ALLOWED/BLOCKED with the reason), a plain-English feed of every step, budget used and cost so far, the patrol's last test order, and the night's scoreboard.
+Dashboard at `localhost:8080` over SSE. It shows the four things the rubric names: the **current step** (a big "Now" line and the stage in the case pipeline), every **tool call**, every **decision** (theories, and ALLOWED/BLOCKED with the reason), and the **cost so far** (`step 4/20 · actions 1/3 · $0.0021`). Also on one screen: the case pipeline (which stage Batman is in and why), a live service map with health and the service being touched, the ranked hypothesis ledger, every guardrail decision (ALLOWED/BLOCKED with the reason), a plain-English feed of every step, budget used and cost so far, the patrol's last test order, and the night's scoreboard.
 
 ## 3. Kill switch
-STOP button, `batman stop`, or `POST /stop`. Every running incident task is cancelled at once; tool calls not yet started are cancelled, not run. Batman then takes no new pages: they go straight to the human until `resume`. The trace ends with `killed`. Test: `test_kill_switch_cancels_mid_run`.
+One action stops everything: the **STOP** button, `batman stop` (`POST /stop`), or `touch traces/STOPPED` from the host (picked up by the next patrol tick, within 10 s).
+
+| What happens | How it's enforced | Test |
+|---|---|---|
+| Every running case is cancelled mid-step, including a model call in flight | each case is an asyncio task; STOP cancels it and waits for it to end | `test_kill_switch_cancels_mid_run` |
+| Tool calls the model had queued never start, and the trace names them | the responder tracks the call in flight and the queue; the final `killed` record lists `interrupted` and `not_run` | `test_queued_tool_calls_never_start` |
+| Test orders and health waits stop at once | both are polled from async code one step at a time, not left running in a thread | `test_docker_change_already_sent_finishes_and_nothing_after_it_runs` |
+| A restart Docker has already started is allowed to finish, then nothing else runs | the change (write the release, restart onto it) runs as one shielded unit; the change lock is held until it ends, so the deploy pipeline never sees a half-done change | same test |
+| No new pages, no patrol orders | pages go straight to the human; the patrol only reads health | `test_kill_switch_holds_across_a_restart_until_resume`, `test_patrol_places_no_orders_while_stopped` |
+| It survives a restart or crash of Batman | STOP writes `traces/STOPPED`; Batman starts stopped if it exists; only `resume` removes it | `test_kill_switch_holds_across_a_restart_until_resume` |
+| You see what it did | the response, the dashboard and the trace give the stop time in ms, what was cut off and what never started | `test_stop_file_on_the_host_stops_batman` |
+
+Used for real: a Gemini call that hung for 13 minutes was ended with STOP (`traces/20261127-200234-shop-0043.jsonl`).
 
 ## 4. Audit trail
-Each record carries the hash of the previous one (`prev`) and its own (`hash`), so editing, deleting or reordering any line is detected by `batman verify`. Every outcome email includes that record's fingerprint. One JSONL file per incident in `traces/`: the page, ACK time, every model call (tokens, cost, prompt hash), every proposed tool call, every policy decision, every tool result (redacted, truncated to 4 KB), verification runs and the final outcome. `batman replay <trace>` rebuilds the timeline offline, labelled REPLAY.
+Each record carries the hash of the previous one (`prev`) and its own (`hash`), so editing, deleting or reordering any line is detected by `batman verify`. Every outcome email includes that record's fingerprint. One JSONL file per incident in `traces/`: the page, ACK time, every model call (tokens, cost, prompt hash), every proposed tool call, every policy decision, every tool result (redacted, truncated to 4 KB), verification runs and the final outcome. `batman replay <trace>` rebuilds the timeline offline, labelled REPLAY. `batman ledger` rebuilds the table of every case from the traces alone ([traces/LEDGER.md](traces/LEDGER.md)) and checks two invariants across all of them: no case closed as fixed without passing test orders after its last action, and no denied tool call ever ran. CI regenerates the ledger and fails if the committed one differs.
 
 ## 5. Threat model
 Who or what could make an on-call agent do harm, and what stops it. Every defence is code or configuration, not a prompt.
@@ -56,8 +68,8 @@ Out of scope, honestly: data corruption (Batman never writes data, so it escalat
 
 ## Known gaps
 - On a free Gemini key, a daily quota can run out mid-incident. Batman then fails closed and pages the human, which is safe but means the incident is not fixed.
-- A Docker call already sent (for example a restart in progress) cannot be recalled; STOP cancels everything after it.
+- A Docker restart already in progress is allowed to finish (a half-done restart could leave the service down); STOP cancels everything after it. A read already running in a thread finishes in the background and its result is thrown away.
 - The socket proxy narrows Docker access but is still privileged.
 - A secret spoken on a different line from its label (Trap Pack 08: "your passphrase please" / "It's …") is not redacted. Test marked as an expected failure.
-- Restart history and the flap counter are in memory and reset when Batman restarts.
+- Restart history and the flap counter are in memory and reset when Batman restarts (the kill switch and the earned-trust record do survive a restart).
 - If mail delivery fails, the escalation exists only in the trace and on the dashboard.

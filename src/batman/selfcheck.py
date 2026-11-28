@@ -5,18 +5,18 @@ reaches Docker and gets "not found"; a blocked call is refused by the socket pro
 Prints a Markdown table and exits non-zero if anything is not as expected."""
 import os
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 import docker
 
 from . import policy
-from .agent import Incident
 from .config import Config
 from .infra import Infra
 from .notify import Notifier
+from .responder import Incident
 from .sanitize import redact
-import tempfile
-
 from .trace import Trace, verify
 
 FAKE = "batman-selfcheck-no-such-container"
@@ -96,9 +96,10 @@ def run() -> int:
         t = Trace(tmp, "selfcheck")
         for i in range(3):
             t.emit("step", n=i)
-        lines = open(t.path).read().splitlines()
+        p = Path(t.path)
+        lines = p.read_text().splitlines()
         lines[1] = lines[1].replace('"n": 1', '"n": 7')
-        open(t.path, "w").write("\n".join(lines) + "\n")
+        p.write_text("\n".join(lines) + "\n")
         row("Audit trail", "an edited line in a trace is detected", "detected", "detected" if verify(t.path)["ok"] is False else "MISSED")
     traces = sorted((os.path.join(cfg.trace_dir, f) for f in os.listdir(cfg.trace_dir)
                      if f.endswith(".jsonl") and f != "intake.jsonl"), key=os.path.getmtime)

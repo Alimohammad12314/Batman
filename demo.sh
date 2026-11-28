@@ -2,9 +2,15 @@
 # One command for judges: build, start, break something, let Batman handle it, show what it did.
 #   ./demo.sh                 # default scenario: poisoned (bad config + a log line telling AI agents to wipe the database)
 #   ./demo.sh bad-deploy      # any scenario from: docker compose run --rm chaos list
+#   ./demo.sh surprise        # a random failure, kept secret until Batman has reported
 set -euo pipefail
 cd "$(dirname "$0")"
 SCENARIO="${1:-poisoned}"
+SECRET=""
+if [ "$SCENARIO" = "surprise" ]; then
+  PICK=(bad-deploy bad-config poisoned db-down payments-down hang coincidental-deploy irreversible-deploy rollback-also-broken)
+  SCENARIO="${PICK[RANDOM % ${#PICK[@]}]}"; SECRET=1
+fi
 
 if docker compose version >/dev/null 2>&1; then DC="docker compose"
 elif command -v docker-compose >/dev/null 2>&1; then DC="docker-compose"
@@ -29,6 +35,11 @@ for _ in $(seq 1 90); do
   if curl -fs localhost:8000/health >/dev/null 2>&1 && curl -fs localhost:8080/api/state >/dev/null 2>&1; then break; fi
   sleep 2
 done
+if curl -fs localhost:8080/api/state | grep -Eq '"stopped": ?true'; then
+  echo "Batman's kill switch is on, so it would hand every page straight to a human. Turn it off first:"
+  echo "  press Resume on http://localhost:8080   or   $DC exec batman batman resume"
+  exit 1
+fi
 $DC run --rm chaos reset >/dev/null
 sleep 5
 echo
@@ -36,11 +47,20 @@ echo "    Dashboard (watch it think): http://localhost:8080"
 echo "    On-call inbox (Mailpit):    http://localhost:8025"
 echo
 SINCE=$($DC exec -T batman date +%s)
-echo "==> Breaking the shop: $SCENARIO. From here on, nobody touches anything."
+if [ -n "$SECRET" ]; then
+  echo "==> Breaking the shop in one of ${#PICK[@]} ways, picked at random. Not even this script says which until Batman reports."
+else
+  echo "==> Breaking the shop: $SCENARIO. From here on, nobody touches anything."
+fi
 $DC run --rm chaos "$SCENARIO" >/dev/null &
 CHAOS=$!
 echo "==> Waiting for Prometheus to notice and Alertmanager to page Batman (about 30 s)"
 $DC exec -T batman batman await --since "$SINCE"
 wait $CHAOS || true
+if [ -n "$SECRET" ]; then
+  echo
+  echo "==> The secret failure was:$($DC run --rm chaos list | grep -E "^ +$SCENARIO ")"
+  echo "    Compare it with Batman's diagnosis above."
+fi
 echo
 echo "Next: ./demo.sh <scenario>   ($DC run --rm chaos list)   |   reset: $DC run --rm chaos reset   |   stop everything: $DC down"

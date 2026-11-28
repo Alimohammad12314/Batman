@@ -1,6 +1,6 @@
 from batman import policy
-from batman.agent import Incident
 from batman.config import Config
+from batman.responder import Incident
 
 
 class Facts:

@@ -87,7 +87,6 @@ def check(tool: str, args: dict, inc, facts: Facts, cfg) -> Decision:
             return deny("no_healthy_target", f"no earlier healthy release of {svc} to roll back to")
         if facts.current_migration(svc) == "irreversible":
             return deny("irreversible_migration", "the current release ran an irreversible migration; the old release would break on the new schema")
-    elif tool == "revert_config":
-        if not facts.config_differs(svc):
-            return deny("config_unchanged", f"{svc} config already matches the last known good config")
+    elif tool == "revert_config" and not facts.config_differs(svc):
+        return deny("config_unchanged", f"{svc} config already matches the last known good config")
     return ALLOW

@@ -162,7 +162,7 @@
   </div>
   <button id="handoff" title="Email the shift report to the on-call engineer">✉ Morning handoff</button>
   <button id="resume" hidden>Resume</button>
-  <button id="stop" title="Kill switch: cancels every running case immediately">■ STOP</button>
+  <button id="stop" title="Kill switch: one click cancels every running case mid-step. It stays on, even across restarts, until you press Resume.">■ STOP</button>
 </header>
 
 <section class="case" aria-label="Current case">
@@ -346,9 +346,15 @@ function apply(r) {   // one trace record -> board state
       ["action", "proof"].forEach(k => { if (!S.stages[k].state) S.stages[k].state = "skipped"; });
       stage("verdict", "blocked", "Woke the on-call human with a diagnosis");
       feed("📟", `Woke the on-call human: ${r.reason}`, "bad", r.t); break;
-    case "killed":
-      S.outcome = "killed"; S.focus = null; stage("verdict", "blocked", "Stopped by the operator");
-      feed("■", "Stopped by the operator. Pending calls were cancelled, not run.", "bad", r.t); break;
+    case "killed": {
+      const fast = r.stop_ms != null ? ` in ${r.stop_ms} ms` : "";
+      S.outcome = "killed"; S.focus = null; stage("verdict", "blocked", `Stopped by the operator${fast}`);
+      const parts = [`Stopped by the operator${fast}.`];
+      if (r.interrupted) parts.push(`Cut off mid-step: ${r.interrupted}.`);
+      if (r.finished_on_stop) parts.push(`${r.finished_on_stop} was already in Docker's hands, so it was allowed to finish.`);
+      parts.push(r.not_run && r.not_run.length ? `Never started: ${r.not_run.join(", ")}.` : "Nothing else was queued.");
+      feed("■", parts.join(" "), "bad", r.t); break;
+    }
     case "fail_closed": feed("⚠️", `Model unavailable: Batman stopped acting. ${r.error}`, "bad", r.t); break;
     case "notify": feed("✉️", r.sent ? `Sent to the on-call inbox: "${r.subject}"` : `Mail not sent: ${r.reason}`, "dimmed", r.t); break;
     case "duplicate_page": feed("🔔", `Another alert (${r.alertname}) for the same problem: added to this case.`, "dimmed", r.t); break;
@@ -358,7 +364,9 @@ function apply(r) {   // one trace record -> board state
 
 function renderNow() {
   const n = $("now"), t = $("nowText");
-  if (!S.caseId) {
+  if (S.snap && S.snap.stopped && S.outcome !== "killed" && !(S.caseId && !S.outcome)) {
+    n.className = "bad"; t.textContent = "Kill switch is on: no pages taken, no test orders, no actions. It stays on until you press Resume.";
+  } else if (!S.caseId) {
     const p = S.snap && S.snap.patrol;
     n.className = p && p.orders_ok === false ? "bad" : "good";
     t.textContent = p && p.orders_ok === false ? "Patrol: a test order just failed. Watching closely." : "On patrol. Real test orders are going through; nothing needs Batman.";
@@ -376,7 +384,7 @@ function renderCase() {
     st.className = working ? "case" : "quiet"; st.textContent = working ? "ON A CASE" : "ALL QUIET";
   }
   const open = S.snap && S.snap.open.find(i => i.id === S.caseId);
-  if (!S.caseId) { $("caseTitle").textContent = "No open case. Batman is on patrol."; $("caseMeta").textContent = "To watch it work, break something: ./demo.sh  (or: docker compose run --rm chaos poisoned)"; }
+  if (!S.caseId) { $("caseTitle").textContent = S.snap && S.snap.stopped ? "Kill switch on. Batman is standing down." : "No open case. Batman is on patrol."; $("caseMeta").textContent = "To watch it work, break something: ./demo.sh  (or: docker compose run --rm chaos poisoned)"; }
   else {
     $("caseTitle").textContent = (S.live && S.outcome ? "Last case: " : "") + (S.title || S.caseId);
     const secs = S.outcome || !S.opened ? null : Math.round(Date.now() / 1000 - S.opened);

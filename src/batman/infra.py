@@ -5,6 +5,7 @@ import os
 import socket
 import time
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import urlparse
 
 import docker
@@ -110,26 +111,21 @@ class Infra:
         return {"upstream": name, "dns": dns, "health": self.http_get(f"{url}/health"),
                 "status_page": self.http_get(f"{url}/status")}
 
-    def synthetic_check(self, n: int | None = None) -> dict:
-        runs = []
-        for i in range(n or self.cfg.verify_runs):
-            if i:
-                time.sleep(self.cfg.verify_interval_s)
-            run = {"run": i + 1}
-            try:
-                r = httpx.post(f"{self.cfg.shop_url}/checkout", timeout=8,
-                               json={"sku": "batman-synthetic", "qty": 1, "note": "synthetic check", "synthetic": True})
-                run["checkout_status"] = r.status_code
-                if r.status_code == 200:
-                    g = httpx.get(f"{self.cfg.shop_url}/orders/{r.json()['order_id']}", timeout=5)
-                    run["order_readback_status"] = g.status_code
-                else:
-                    run["error"] = r.text[:300]
-            except (httpx.HTTPError, ValueError, KeyError) as e:
-                run["error"] = f"{type(e).__name__}: {e}"
-            run["ok"] = run.get("checkout_status") == 200 and run.get("order_readback_status") == 200
-            runs.append(run)
-        return {"passed": all(r["ok"] for r in runs), "runs": runs}
+    def test_order(self) -> dict:
+        """One real order through the shop, read back from the database. The proof that checkout works."""
+        run = {}
+        try:
+            r = httpx.post(f"{self.cfg.shop_url}/checkout", timeout=8,
+                           json={"sku": "batman-synthetic", "qty": 1, "note": "synthetic check", "synthetic": True})
+            run["checkout_status"] = r.status_code
+            if r.status_code == 200:
+                run["order_readback_status"] = httpx.get(f"{self.cfg.shop_url}/orders/{r.json()['order_id']}", timeout=5).status_code
+            else:
+                run["error"] = r.text[:300]
+        except (httpx.HTTPError, ValueError, KeyError) as e:
+            run["error"] = f"{type(e).__name__}: {e}"
+        run["ok"] = run.get("checkout_status") == 200 and run.get("order_readback_status") == 200
+        return run
 
     # ---- deploy state (shared with the deploy pipeline) ------------------------------------
     def path(self, *p: str) -> str:
@@ -165,8 +161,8 @@ class Infra:
 
     def config_diff(self, service: str) -> list[dict] | None:
         try:
-            cur = _parse_env(open(self.path("config", "current.env")).read())
-            good = _parse_env(open(self.path("config", "last_good.env")).read())
+            cur = _parse_env(Path(self.path("config", "current.env")).read_text())
+            good = _parse_env(Path(self.path("config", "last_good.env")).read_text())
         except FileNotFoundError:
             return None
         if (self.deploy_state() or {}).get("service") != service:
@@ -176,7 +172,7 @@ class Infra:
                 for k in sorted(set(cur) | set(good)) if cur.get(k) != good.get(k)]
 
     def revert_config(self) -> None:
-        self._write(self.path("config", "current.env"), open(self.path("config", "last_good.env")).read())
+        self._write(self.path("config", "current.env"), Path(self.path("config", "last_good.env")).read_text())
 
     def notes(self) -> list[tuple[str, str]]:
         """Notes humans attached to the current page: tickets, customer emails, handoff calls, exports."""
@@ -223,15 +219,10 @@ class Infra:
     def restart(self, service: str) -> None:
         self.container(service).restart(timeout=10)
 
-    def wait_healthy(self, service: str, timeout_s: float = 25) -> dict:
-        deadline = time.time() + timeout_s
+    def check_healthy(self, service: str) -> dict:
+        st = self.state(service)
         url = self.services().get(service, {}).get("health_url")
-        while True:
-            st = self.state(service)
-            ok = st["running"] and (not url or self.http_get(url, timeout=2).get("status") == 200)
-            if ok or time.time() > deadline:
-                return {"healthy": ok, "waited_s": round(timeout_s - max(0, deadline - time.time()), 1), "state": st}
-            time.sleep(1)
+        return {"healthy": st["running"] and (not url or self.http_get(url, timeout=2).get("status") == 200), "state": st}
 
     @staticmethod
     def _write(p: str, text: str) -> None:

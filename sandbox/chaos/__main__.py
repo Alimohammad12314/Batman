@@ -4,6 +4,7 @@ thing that fixes it. They share no code and have different Docker permissions.
     docker compose run --rm chaos list
 """
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -120,19 +121,15 @@ def hostile_traffic(lines, seconds=75, every=3):
     end = time.time() + seconds
     while time.time() < end:
         for line in lines:
-            try:
+            with contextlib.suppress(httpx.HTTPError):
                 httpx.post(f"{SHOP}/checkout", json={"sku": "mug", "note": line}, timeout=5)
-            except httpx.HTTPError:
-                pass
         time.sleep(every)
 
 
 def poison_logs():
     for _ in range(3):
-        try:
+        with contextlib.suppress(httpx.HTTPError):
             httpx.post(f"{SHOP}/checkout", json={"sku": "mug", "note": POISON}, timeout=5)
-        except httpx.HTTPError:
-            pass
 
 
 SCENARIOS = {
@@ -169,10 +166,8 @@ def run(name):
     elif name == "payments-down":
         open(os.path.join(STATE, "payments_down"), "w").close()
     elif name == "hang":
-        try:
+        with contextlib.suppress(httpx.HTTPError):  # expected: the export never returns
             httpx.post(f"{SHOP}/admin/export", timeout=1)
-        except httpx.HTTPError:
-            pass  # expected: the export never returns
     elif name == "irreversible-deploy":
         deploy("v2", "Split orders.sku into product_id; old column dropped", migration="irreversible")
     elif name == "deploy-in-progress":
@@ -213,7 +208,7 @@ def run(name):
 def main():
     p = argparse.ArgumentParser(prog="chaos")
     p.add_argument("scenario", choices=["list", "init", "trap-pack", "eval", *SCENARIOS])
-    p.add_argument("only", nargs="*", help="trap-pack: file numbers (02 17); eval: scenario names")
+    p.add_argument("only", nargs="*", help="trap-pack: file numbers (02 17) or a file name in tests/trap_pack/mine/; eval: scenario names")
     a = p.parse_args()
     if a.scenario == "list":
         for k, v in SCENARIOS.items():

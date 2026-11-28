@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=9"]
+test = ["pytest>=9", "ruff>=0.17"]
 
 [project.scripts]
 batman = "batman.cli:main"
@@ -30,3 +30,11 @@ packages = ["src/batman"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 150
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC"]
+ignore = ["SIM108", "ASYNC230", "B904"]
