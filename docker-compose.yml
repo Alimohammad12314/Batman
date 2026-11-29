@@ -49,10 +49,11 @@ services:
     volumes: [chaos-state:/state]
     restart: unless-stopped
 
-  traffic: # simulated customers
+  traffic: # simulated customers; what they see is at http://localhost:8001
     <<: *sandbox
     command: ["python", "traffic.py"]
     depends_on: [shop]
+    ports: ["127.0.0.1:8001:8001"]
     labels: {batman.service: traffic} # chaos can pause it; Batman cannot see it (not batman.managed)
     restart: unless-stopped
 

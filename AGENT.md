@@ -19,7 +19,7 @@ Developer Workflow: on-call first response.
 | Sandbox | FastAPI shop + Postgres 16, a mock payment provider, simulated traffic ([sandbox/](sandbox/)) |
 | Paging | Prometheus 3.8 alert rules → Alertmanager 0.28 → webhook |
 | On-call "phone" | Mailpit |
-| Quality | `ruff` lint and `pytest` (52 tests) in GitHub Actions, which also rebuilds the incident ledger from the committed traces and fails if it differs |
+| Quality | `ruff` lint and `pytest` (53 tests) in GitHub Actions, which also rebuilds the incident ledger from the committed traces and fails if it differs |
 | AI dev tools | Claude Code (planning, writing and testing the code with the builder) |
 
 No agent framework. The loop is hand-written because the policy engine must judge every proposed call before it runs, the kill switch must be able to cancel between any two steps, and budgets are counted per step.

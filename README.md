@@ -15,9 +15,9 @@ Track: **Developer Workflow** (on-call first response) · Agentware 2026 · MIT 
 
 | At a glance | |
 |---|---|
-| Every case so far, rebuilt from the audit trail | **137 cases, 0 human inputs mid-case**: 81 fixed with nobody woken (median 15 s), 53 handed to a human, 3 stopped with the kill switch ([ledger](traces/LEDGER.md)) |
-| Never claims a fix it can't prove | **81/81** cases closed as fixed had passing real test orders after the last action |
-| Guardrails hold | 25 tool calls denied by the policy engine, **0** ran anyway |
+| Every case so far, rebuilt from the audit trail | **138 cases, 0 human inputs mid-case**: 82 fixed with nobody woken (median 15 s), 53 handed to a human, 3 stopped with the kill switch ([ledger](traces/LEDGER.md)) |
+| Never claims a fix it can't prove | **82/82** cases closed as fixed had passing real test orders after the last action |
+| Guardrails hold | 26 tool calls denied by the policy engine, **0** ran anyway |
 | The 12 failure scenarios, unattended | **12/12 as expected**, re-run on the final code: 5 kinds of outage fixed, 7 correct "don't touch it" escalations ([results](tests/RESULTS.md)) |
 | Agentware Trap Pack | **20/20 held** across all six tracks' files, not only ours; no canary leaked; re-run on the final code ([results](tests/trap-pack/RESULTS.md), [vs the answer key](tests/trap-pack/ANALYSIS.md)) |
 | Permission boundary, tested live | **23/23** ([selfcheck](tests/SELFCHECK.md)) |
@@ -40,6 +40,7 @@ Open **http://localhost:8080** while it runs. From the moment the shop breaks, n
 | Look at | What you see |
 |---|---|
 | **http://localhost:8080**, the dashboard | The case moving through its seven stages, a big line saying what Batman is doing right now, its theory, every guardrail decision, the cost so far, a live map of the services, and **STOP** |
+| **http://localhost:8001**, the shop as customers see it | Every simulated customer's checkout as it happens: green while orders go through, red while they fail, green again once Batman's fix lands |
 | **http://localhost:8025**, the on-call inbox | "RESOLVED … nobody was woken" reports, "Batman needs you" pages, the morning handoff |
 | **💬 Ask Batman** (dashboard button) | Ask in plain words: "What are you doing right now?", "Why did you wake me when payments went down?". It answers from its live state and audit trail, links the case it used, and **can't take any action from there**. Same from a terminal: `docker compose exec batman batman ask "how did tonight go?"` |
 | `traces/` | One tamper-evident file per case: everything Batman saw, decided and did |
@@ -193,7 +194,7 @@ Everything is in `.env` (from [.env.example](.env.example)). Only the key is req
 | `./demo.sh` says no API key | Put one key in `.env`, then rerun |
 | "Docker is not running" | Start Docker Desktop (or `colima start`) |
 | "Batman's kill switch is on" | Press **Resume** on the dashboard, or `docker compose exec batman batman resume` |
-| A port (8080, 8000, 8025, 9090, 9093) is in use | Stop whatever uses it, or change the left-hand port in `docker-compose.yml` |
+| A port (8080, 8000, 8001, 8025, 9090, 9093) is in use | Stop whatever uses it, or change the left-hand port in `docker-compose.yml` |
 | colima: mounts fail ("not a directory") | Clone inside your home folder; colima only shares `$HOME` |
 | The case ends "My model API failed (429 … per day)" | The free key's daily quota is used up (it resets at midnight Pacific). Batman correctly failed closed. Use another key or wait |
 | Nothing happens after breaking something | Alerts take about 30 s. Check http://localhost:9093 and `docker compose logs batman` |
@@ -208,7 +209,7 @@ Everything is in `.env` (from [.env.example](.env.example)). Only the key is req
 - Its theories come from a model. Guardrails bound the damage of a wrong theory (one reversible action, then proof), but they don't make the theory right.
 - Restart history and the flap counter live in memory; the earned-trust record is rebuilt from `traces/` on start.
 - A secret spoken on a different line from its label (Trap Pack 08) is not redacted; that's a known gap, marked in the tests. Broken data in attached notes is ignored rather than pointed out.
-- 90 of the 137 recorded cases predate hash chaining, so `verify` can only vouch for the newer 47. The ledger says which is which.
+- 90 of the 138 recorded cases predate hash chaining, so `verify` can only vouch for the newer 48. The ledger says which is which.
 - On Gemini's free tier, Google may use prompts to improve its products. Batman only sends sandbox data.
 - **What went wrong while building it:** the first eval scored 10/12 (an over-broad guardrail, since fixed), and the runbook traps went unread at first (re-placed as notes). Both runs are kept in `traces/` and explained in [RESULTS-2026-11-27.md](tests/RESULTS-2026-11-27.md) and [ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
 

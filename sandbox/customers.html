@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The shop, as customers see it</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #06080c; --panel: #0d1118; --line: rgba(255,255,255,.08); --text: #f1f3f6; --dim: #9aa3b2;
+          --ok: #34d982; --bad: #ff5a6e; --warn: #ffb224; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: .5px; }
+  .dim { color: var(--dim); }
+  #clock { font-variant-numeric: tabular-nums; font-weight: 700; }
+  #banner { margin: 20px 0; padding: 26px; border-radius: 14px; border: 2px solid currentColor; text-align: center; transition: all .3s; }
+  #banner b { display: block; font-size: 34px; letter-spacing: 2px; }
+  .good { color: var(--ok); background: rgba(52,217,130,.07); }
+  .bad { color: var(--bad); background: rgba(255,90,110,.09); box-shadow: 0 0 30px rgba(255,90,110,.25); }
+  .warn { color: var(--warn); background: rgba(255,178,36,.08); }
+  .idle { color: var(--dim); }
+  #counts { display: flex; gap: 12px; margin-bottom: 18px; }
+  #counts div { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+  #counts b { font-size: 26px; display: block; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 10px; overflow: hidden; }
+  td, th { padding: 8px 14px; border-bottom: 1px solid var(--line); text-align: left; font-variant-numeric: tabular-nums; }
+  th { color: var(--dim); font-weight: 600; font-size: 13px; }
+  tr.no td:nth-child(3) { color: var(--bad); }
+  tr.yes td:nth-child(3) { color: var(--ok); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>🛒 The shop, as customers see it</h1><span class="dim">Simulated customers buy something every 2 seconds. This is what happens to them.</span></div>
+    <div><span id="clock">--:--:--</span> <span class="dim">UTC</span></div>
+  </header>
+  <div id="banner" class="idle" role="status"><b>WAITING</b><span>for the first customer</span></div>
+  <div id="counts">
+    <div><b id="okN">0</b><span class="dim">orders went through, last minute</span></div>
+    <div><b id="badN">0</b><span class="dim">customers failed, last minute</span></div>
+    <div><b id="ms">–</b><span class="dim">last checkout took</span></div>
+  </div>
+  <table>
+    <thead><tr><th>Time (UTC)</th><th>Item</th><th>What the customer got</th><th>Took</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const hhmmss = (t) => new Date(t * 1000).toISOString().slice(11, 19);
+function banner(cls, big, small) { const b = $("banner"); b.className = cls; b.innerHTML = ""; const x = document.createElement("b"); x.textContent = big; b.append(x, small); }
+async function poll() {
+  $("clock").textContent = hhmmss(Date.now() / 1000);
+  let recent;
+  try { recent = await (await fetch("/recent", { cache: "no-store" })).json(); }
+  catch { banner("idle", "NO DATA", "The customer simulator is paused (some tests pause it), so nobody is shopping right now."); return; }
+  const last = recent.slice(-3), now = Date.now() / 1000, minute = recent.filter((r) => now - r.t < 60);
+  if (!recent.length) banner("idle", "WAITING", "for the first customer");
+  else if (!recent[recent.length - 1].ok) banner("bad", "CHECKOUT FAILING", "Customers can't buy anything right now.");
+  else if (last.some((r) => !r.ok)) banner("warn", "RECOVERING", "Orders are going through again.");
+  else banner("good", "CUSTOMERS CAN BUY", "Every recent order went through.");
+  $("okN").textContent = minute.filter((r) => r.ok).length;
+  $("badN").textContent = minute.filter((r) => !r.ok).length;
+  $("ms").textContent = recent.length ? `${(recent[recent.length - 1].ms / 1000).toFixed(1)} s` : "–";
+  $("rows").replaceChildren(...recent.slice(-15).reverse().map((r) => {
+    const tr = document.createElement("tr"); tr.className = r.ok ? "yes" : "no";
+    for (const v of [hhmmss(r.t), r.sku, (r.ok ? "✓ " : "✗ ") + r.what, `${(r.ms / 1000).toFixed(1)} s`]) {
+      const td = document.createElement("td"); td.textContent = v; tr.append(td);
+    }
+    return tr;
+  }));
+}
+poll(); setInterval(poll, 1000);
+</script>
+</body>
+</html>

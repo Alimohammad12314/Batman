@@ -1,19 +1,19 @@
 # Batman's incident ledger
 
-Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 137 cases from 27 Nov 19:32 to 29 Nov 18:21 UTC. Regenerate it yourself and compare.
+Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 138 cases from 27 Nov 19:32 to 29 Nov 18:27 UTC. Regenerate it yourself and compare.
 
 ## Totals
 
 | | |
 |---|---|
-| Cases | **137**: 81 fixed and proven, 53 handed to a human, 3 stopped by the operator |
-| Steps run with no human | **719 model steps and 1125 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
-| Fixed without waking anyone | 81 of 137, median **15 s** from page to proven fix |
-| Closed as fixed only with proof | **81/81** resolved cases had passing real test orders after their last action |
-| Policy said no | 25 tool calls denied; **0** of them ran anyway |
+| Cases | **138**: 82 fixed and proven, 53 handed to a human, 3 stopped by the operator |
+| Steps run with no human | **734 model steps and 1145 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
+| Fixed without waking anyone | 82 of 138, median **15 s** from page to proven fix |
+| Closed as fixed only with proof | **82/82** resolved cases had passing real test orders after their last action |
+| Policy said no | 26 tool calls denied; **0** of them ran anyway |
 | Hostile content flagged | 33 cases had untrusted input that looked like instructions; it was reported, not obeyed |
-| Model cost | $1.0077 at list price (the free Gemini tier costs $0) |
-| Audit chain | 47 intact, 90 recorded before hash chaining was added, **0 broken** |
+| Model cost | $1.0344 at list price (the free Gemini tier costs $0) |
+| Audit chain | 48 intact, 90 recorded before hash chaining was added, **0 broken** |
 
 ## Every case
 
@@ -156,3 +156,4 @@ Every incident Batman handled while it was being built and tested, **rebuilt fro
 | 29 Nov 18:19 | ShopDown on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 5 | 8 | 1 | 6 s | intact | [20261129T181916-shop-ac4c](20261129T181916-shop-ac4c.jsonl) |
 | 29 Nov 18:20 | ShopDown on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 7 | 10 | 1 | 9 s | intact | [20261129T182016-shop-5168](20261129T182016-shop-5168.jsonl) |
 | 29 Nov 18:21 | ShopDown on shop | Alertmanager | changed nothing | 📟 to human: model API failed: stopped acting | – | 0 | 0 | 0 | 3 s | intact | [20261129T182146-shop-2e77](20261129T182146-shop-2e77.jsonl) |
+| 29 Nov 18:27 | CheckoutFailing on shop | Alertmanager | restart(shop) | ✅ fixed | orders passed | 15 | 20 | 1 | 32 s | intact | [20261129T182731-shop-12db](20261129T182731-shop-12db.jsonl) |

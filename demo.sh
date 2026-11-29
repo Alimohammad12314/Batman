@@ -43,8 +43,9 @@ fi
 $DC run --rm chaos reset >/dev/null
 sleep 5
 echo
-echo "    Dashboard (watch it think): http://localhost:8080"
-echo "    On-call inbox (Mailpit):    http://localhost:8025"
+echo "    Dashboard (watch it think):   http://localhost:8080"
+echo "    The shop, as customers see it: http://localhost:8001"
+echo "    On-call inbox (Mailpit):      http://localhost:8025"
 echo
 SINCE=$($DC exec -T batman date +%s)
 if [ -n "$SECRET" ]; then
