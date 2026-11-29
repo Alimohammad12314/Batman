@@ -22,3 +22,14 @@ def test_each_checkout_as_the_customer_sees_it():
         raise httpx.ConnectError("refused")
     gone = answer(down)
     assert not gone["ok"] and gone["what"] == "shop not answering"
+
+
+def test_alarm_states_come_from_prometheus(monkeypatch):
+    rules = {"data": {"groups": [{"rules": [{"name": "ShopDown", "state": "inactive"}, {"name": "CheckoutFailing", "state": "firing"}]}]}}
+    monkeypatch.setattr(traffic.httpx, "get", lambda *a, **kw: httpx.Response(200, json=rules))
+    assert traffic.alarms() == [{"name": "ShopDown", "state": "inactive"}, {"name": "CheckoutFailing", "state": "firing"}]
+
+    def down(*a, **kw):
+        raise httpx.ConnectError("refused")
+    monkeypatch.setattr(traffic.httpx, "get", down)
+    assert traffic.alarms() == []

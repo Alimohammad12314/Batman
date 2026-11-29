@@ -12,7 +12,7 @@ from pathlib import Path
 
 import httpx
 
-SHOP = "http://shop:8000"
+SHOP, PROMETHEUS = "http://shop:8000", "http://prometheus:9090"
 RECENT = collections.deque(maxlen=30)
 PAGE = (Path(__file__).parent / "customers.html").read_bytes()
 
@@ -30,9 +30,23 @@ def attempt(client: httpx.Client) -> dict:
     return {"t": round(t0, 1), "sku": sku, "ok": ok, "what": what, "ms": round((time.time() - t0) * 1000)}
 
 
+def alarms() -> list[dict]:
+    """Monitoring's alarms, live: Prometheus's own alerts page loads once and doesn't refresh itself."""
+    try:
+        groups = httpx.get(f"{PROMETHEUS}/api/v1/rules", params={"type": "alert"}, timeout=2).json()["data"]["groups"]
+        return [{"name": r["name"], "state": r["state"]} for g in groups for r in g["rules"]]
+    except (httpx.HTTPError, ValueError, KeyError):
+        return []
+
+
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
-        body, kind = (json.dumps(list(RECENT)).encode(), "application/json") if self.path == "/recent" else (PAGE, "text/html")
+        if self.path == "/recent":
+            body, kind = json.dumps(list(RECENT)).encode(), "application/json"
+        elif self.path == "/alarms":
+            body, kind = json.dumps(alarms()).encode(), "application/json"
+        else:
+            body, kind = PAGE, "text/html"
         self.send_response(200)
         self.send_header("content-type", kind)
         self.send_header("cache-control", "no-store")

@@ -19,6 +19,8 @@
   .bad { color: var(--bad); background: rgba(255,90,110,.09); box-shadow: 0 0 30px rgba(255,90,110,.25); }
   .warn { color: var(--warn); background: rgba(255,178,36,.08); }
   .idle { color: var(--dim); }
+  #alarms { display: flex; gap: 10px; align-items: center; margin: -6px 0 18px; flex-wrap: wrap; }
+  .alarm { padding: 7px 13px; border-radius: 999px; border: 1.5px solid currentColor; font-weight: 700; font-size: 14px; }
   #counts { display: flex; gap: 12px; margin-bottom: 18px; }
   #counts div { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
   #counts b { font-size: 26px; display: block; font-variant-numeric: tabular-nums; }
@@ -36,6 +38,7 @@
     <div><span id="clock">--:--:--</span> <span class="dim">UTC</span></div>
   </header>
   <div id="banner" class="idle" role="status"><b>WAITING</b><span>for the first customer</span></div>
+  <div id="alarms"><span class="dim">Monitoring's alarms (Prometheus):</span> <span class="dim">checking…</span></div>
   <div id="counts">
     <div><b id="okN">0</b><span class="dim">orders went through, last minute</span></div>
     <div><b id="badN">0</b><span class="dim">customers failed, last minute</span></div>
@@ -50,7 +53,20 @@
 const $ = (id) => document.getElementById(id);
 const hhmmss = (t) => new Date(t * 1000).toISOString().slice(11, 19);
 function banner(cls, big, small) { const b = $("banner"); b.className = cls; b.innerHTML = ""; const x = document.createElement("b"); x.textContent = big; b.append(x, small); }
+const ALARM = { inactive: ["good", "quiet"], pending: ["warn", "about to go off"], firing: ["bad", "FIRING: Batman is paged"] };
+async function alarms() {
+  let list = [];
+  try { list = await (await fetch("/alarms", { cache: "no-store" })).json(); } catch { /* shown as unreachable below */ }
+  const label = document.createElement("span"); label.className = "dim"; label.textContent = "Monitoring's alarms (Prometheus):";
+  const chips = list.map((a) => {
+    const [cls, word] = ALARM[a.state] || ["idle", a.state];
+    const c = document.createElement("span"); c.className = `alarm ${cls}`; c.textContent = `${a.name}: ${word}`; return c;
+  });
+  if (!list.length) { const c = document.createElement("span"); c.className = "dim"; c.textContent = "not reachable"; chips.push(c); }
+  $("alarms").replaceChildren(label, ...chips);
+}
 async function poll() {
+  alarms();
   $("clock").textContent = hhmmss(Date.now() / 1000);
   let recent;
   try { recent = await (await fetch("/recent", { cache: "no-store" })).json(); }
