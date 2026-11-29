@@ -181,6 +181,7 @@
   </div>
   <div id="status" class="quiet" role="status">ALL QUIET</div>
   <div class="score" aria-label="Night shift scoreboard">
+    <div class="chip" title="The real time, in UTC (traces use UTC too)"><b id="s-clock">--:--:--</b><span>UTC now</span></div>
     <div class="chip"><b id="s-cases">0</b><span>cases tonight</span></div>
     <div class="chip good"><b id="s-fixed">0</b><span>fixed alone</span></div>
     <div class="chip woke"><b id="s-woke">0</b><span>humans woken</span></div>
@@ -565,7 +566,9 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("ask").
 resetCase(); renderPipeline();
 const es = new EventSource("/events");
 es.onmessage = e => { const r = JSON.parse(e.data); r.kind === "snapshot" ? renderSnap(r) : onEvent(r); };
-setInterval(() => { if (S.live && S.caseId && !S.outcome) renderCase(); else if (S.snap) renderMap(); }, 1000);
+const tick = () => { $("s-clock").textContent = new Date().toISOString().slice(11, 19); };
+tick();
+setInterval(() => { tick(); if (S.live && S.caseId && !S.outcome) renderCase(); else if (S.snap) renderMap(); }, 1000);
 </script>
 </body>
 </html>

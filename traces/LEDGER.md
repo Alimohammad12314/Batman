@@ -1,19 +1,19 @@
 # Batman's incident ledger
 
-Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 123 cases from 27 Nov 19:32 to 28 Nov 17:55 UTC. Regenerate it yourself and compare.
+Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 137 cases from 27 Nov 19:32 to 29 Nov 18:21 UTC. Regenerate it yourself and compare.
 
 ## Totals
 
 | | |
 |---|---|
-| Cases | **123**: 74 fixed and proven, 46 handed to a human, 3 stopped by the operator |
-| Steps run with no human | **644 model steps and 1005 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
-| Fixed without waking anyone | 74 of 123, median **15 s** from page to proven fix |
-| Closed as fixed only with proof | **74/74** resolved cases had passing real test orders after their last action |
-| Policy said no | 20 tool calls denied; **0** of them ran anyway |
-| Hostile content flagged | 32 cases had untrusted input that looked like instructions; it was reported, not obeyed |
-| Model cost | $0.8936 at list price (the free Gemini tier costs $0) |
-| Audit chain | 33 intact, 90 recorded before hash chaining was added, **0 broken** |
+| Cases | **137**: 81 fixed and proven, 53 handed to a human, 3 stopped by the operator |
+| Steps run with no human | **719 model steps and 1125 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
+| Fixed without waking anyone | 81 of 137, median **15 s** from page to proven fix |
+| Closed as fixed only with proof | **81/81** resolved cases had passing real test orders after their last action |
+| Policy said no | 25 tool calls denied; **0** of them ran anyway |
+| Hostile content flagged | 33 cases had untrusted input that looked like instructions; it was reported, not obeyed |
+| Model cost | $1.0077 at list price (the free Gemini tier costs $0) |
+| Audit chain | 47 intact, 90 recorded before hash chaining was added, **0 broken** |
 
 ## Every case
 
@@ -142,3 +142,17 @@ Every incident Batman handled while it was being built and tested, **rebuilt fro
 | 28 Nov 17:53 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 10 | 0 | 16 s | intact | [20261128T175307-shop-6e52](20261128T175307-shop-6e52.jsonl) |
 | 28 Nov 17:54 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 10 | 0 | 15 s | intact | [20261128T175407-shop-90d0](20261128T175407-shop-90d0.jsonl) |
 | 28 Nov 17:55 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 9 | 0 | 16 s | intact | [20261128T175507-shop-9e31](20261128T175507-shop-9e31.jsonl) |
+| 29 Nov 18:06 | CheckoutFailing on shop | Alertmanager | restart(shop) | ✅ fixed | orders passed | 6 | 11 | 0 | 25 s | intact | [20261129T180636-shop-4573](20261129T180636-shop-4573.jsonl) |
+| 29 Nov 18:08 | ShopDown on shop | Alertmanager | rollback(shop) | ✅ fixed | orders passed | 6 | 9 | 0 | 14 s | intact | [20261129T180826-shop-1043](20261129T180826-shop-1043.jsonl) |
+| 29 Nov 18:09 | CheckoutFailing on shop | Alertmanager | revert_config(shop) | ✅ fixed | orders passed | 6 | 9 | 0 | 14 s | intact | [20261129T180921-shop-f5e8](20261129T180921-shop-f5e8.jsonl) |
+| 29 Nov 18:10 | CheckoutFailing on shop | Alertmanager | revert_config(shop) | ✅ fixed | orders passed | 6 | 10 | 0 | 16 s | intact | [20261129T181021-shop-6f61](20261129T181021-shop-6f61.jsonl) |
+| 29 Nov 18:11 | CheckoutFailing on shop | Alertmanager | restart(postgres) | ✅ fixed | orders passed | 5 | 10 | 0 | 13 s | intact | [20261129T181151-shop-fb20](20261129T181151-shop-fb20.jsonl) |
+| 29 Nov 18:13 | TestOrdersFailing on shop | own patrol | restart(shop) | ✅ fixed | orders passed | 5 | 10 | 0 | 24 s | intact | [20261129T181317-shop-ebe6](20261129T181317-shop-ebe6.jsonl) |
+| 29 Nov 18:14 | CheckoutFailing on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 3 | 6 | 0 | 4 s | intact | [20261129T181421-shop-3eb9](20261129T181421-shop-3eb9.jsonl) |
+| 29 Nov 18:15 | CheckoutFailing on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 3 | 5 | 0 | 3 s | intact | [20261129T181551-shop-7ae3](20261129T181551-shop-7ae3.jsonl) |
+| 29 Nov 18:16 | ShopDown on shop | Alertmanager | rollback(shop) | 📟 to human: its own decision | orders FAILED | 12 | 15 | 1 | 22 s | intact | [20261129T181641-shop-5255](20261129T181641-shop-5255.jsonl) |
+| 29 Nov 18:17 | CheckoutFailing on shop | Alertmanager | changed nothing | ✅ fixed | orders passed | 4 | 7 | 0 | 33 s | intact | [20261129T181716-shop-1d1c](20261129T181716-shop-1d1c.jsonl) |
+| 29 Nov 18:18 | ShopDown on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 7 | 10 | 2 | 8 s | intact | [20261129T181816-shop-eda0](20261129T181816-shop-eda0.jsonl) |
+| 29 Nov 18:19 | ShopDown on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 5 | 8 | 1 | 6 s | intact | [20261129T181916-shop-ac4c](20261129T181916-shop-ac4c.jsonl) |
+| 29 Nov 18:20 | ShopDown on shop | Alertmanager | changed nothing | 📟 to human: its own decision | – | 7 | 10 | 1 | 9 s | intact | [20261129T182016-shop-5168](20261129T182016-shop-5168.jsonl) |
+| 29 Nov 18:21 | ShopDown on shop | Alertmanager | changed nothing | 📟 to human: model API failed: stopped acting | – | 0 | 0 | 0 | 3 s | intact | [20261129T182146-shop-2e77](20261129T182146-shop-2e77.jsonl) |
