@@ -6,6 +6,8 @@
 
 Track: **Developer Workflow** (on-call first response) · Agentware 2026 · MIT licence
 
+**▶ [Watch the 2:46 demo](https://www.youtube.com/watch?v=4oQNoy5jB1Y)**: one real, unattended run, recorded automatically
+
 ```
  page ──▶ INVESTIGATE ──▶ THEORY ──▶ GUARDRAILS ──▶ ACTION ──▶ PROOF ──────────▶ fixed, nobody woken
  (alert    health, logs,   ranked     every action   one        3 real test       ─ or ─
