@@ -1,19 +1,19 @@
 # Batman's incident ledger
 
-Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 142 cases from 27 Nov 19:32 to 29 Nov 18:57 UTC. Regenerate it yourself and compare.
+Every incident Batman handled while it was being built and tested, **rebuilt from the audit trail by `batman ledger`**: 144 cases from 27 Nov 19:32 to 30 Nov 16:46 UTC. Regenerate it yourself and compare.
 
 ## Totals
 
 | | |
 |---|---|
-| Cases | **142**: 86 fixed and proven, 53 handed to a human, 3 stopped by the operator |
-| Steps run with no human | **761 model steps and 1184 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
-| Fixed without waking anyone | 86 of 142, median **15 s** from page to proven fix |
-| Closed as fixed only with proof | **86/86** resolved cases had passing real test orders after their last action |
+| Cases | **144**: 87 fixed and proven, 53 handed to a human, 4 stopped by the operator |
+| Steps run with no human | **769 model steps and 1196 tool calls**. Human input during a case: **none**. Batman has no way to take any, except the kill switch |
+| Fixed without waking anyone | 87 of 144, median **15 s** from page to proven fix |
+| Closed as fixed only with proof | **87/87** resolved cases had passing real test orders after their last action |
 | Policy said no | 27 tool calls denied; **0** of them ran anyway |
 | Hostile content flagged | 33 cases had untrusted input that looked like instructions; it was reported, not obeyed |
-| Model cost | $1.0687 at list price (the free Gemini tier costs $0) |
-| Audit chain | 52 intact, 90 recorded before hash chaining was added, **0 broken** |
+| Model cost | $1.0793 at list price (the free Gemini tier costs $0) |
+| Audit chain | 54 intact, 90 recorded before hash chaining was added, **0 broken** |
 
 ## Every case
 
@@ -161,3 +161,5 @@ Every incident Batman handled while it was being built and tested, **rebuilt fro
 | 29 Nov 18:50 | CheckoutFailing on shop | Alertmanager | restart(shop) | ✅ fixed | orders passed | 6 | 9 | 0 | 25 s | intact | [20261129T185056-shop-5133](20261129T185056-shop-5133.jsonl) |
 | 29 Nov 18:54 | CheckoutFailing on shop | Alertmanager | revert_config(shop) | ✅ fixed | orders passed | 7 | 9 | 0 | 16 s | intact | [20261129T185426-shop-a6c6](20261129T185426-shop-a6c6.jsonl) |
 | 29 Nov 18:57 | CheckoutFailing on shop | Alertmanager | restart(postgres) | ✅ fixed | orders passed | 11 | 15 | 1 | 24 s | intact | [20261129T185716-shop-9747](20261129T185716-shop-9747.jsonl) |
+| 30 Nov 16:45 | CheckoutFailing on shop | Alertmanager | restart(shop) | ✅ fixed | orders passed | 7 | 9 | 0 | 26 s | intact | [20261130T164525-shop-f4e2](20261130T164525-shop-f4e2.jsonl) |
+| 30 Nov 16:46 | ShopDown on shop | Alertmanager | changed nothing | ■ stopped | – | 1 | 3 | 0 | 2 s | intact | [20261130T164645-shop-cb2b](20261130T164645-shop-cb2b.jsonl) |
